@@ -8,6 +8,10 @@ SOURCE = ROOT / 'source'
 DRAFT = ROOT / 'drafts/semantics'
 index = SOURCE / 'index.html.md'
 text = index.read_text(encoding='utf-8')
+intro_start = text.index('## Introduction\n')
+intro_end = text.index('\n## ', intro_start + len('## Introduction\n'))
+introduction = (DRAFT / 'introduction.md').read_text(encoding='utf-8')
+text = text[:intro_start] + introduction + text[intro_end:]
 text = text.replace('title: Open Data Product Specification 4.2 | Linux Foundation', 'title: Open Data Product Specification v4.3 RC | Linux Foundation')
 text = text.replace('  - dataaccess\n', '  - dataaccess\n  - semantics\n', 1)
 text = text.replace('  - migration\n', '  - migration43\n', 1)
