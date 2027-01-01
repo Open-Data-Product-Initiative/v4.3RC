@@ -162,9 +162,12 @@ class AssessmentReportTests(unittest.TestCase):
             self.assertEqual((staged / 'source/semantics-examples' / self.report['profileSchema']).resolve(), (staged / 'source/schema/assessment-report.json').resolve())
             self.assertTrue((staged / 'source/semantics-examples' / self.report['artifact']['reference']).is_file())
             self.assertTrue((staged / 'source/semantics-examples/weather-semantics.json').is_file())
-            page = (staged / 'source/includes/_semantics.md').read_text()
-            self.assertIn('schema/assessment-report.json', page)
-            self.assertIn('semantics-examples/assessment-report.json', page)
+            semantics = (staged / 'source/includes/_semantics.md').read_text()
+            appendix = (staged / 'source/includes/_assessment-methods.md').read_text()
+            self.assertIn('(#payload-semantics-assessment)', semantics)
+            self.assertIn('## Payload semantics assessment', appendix)
+            self.assertIn('schema/assessment-report.json', appendix)
+            self.assertIn('semantics-examples/assessment-report.json', appendix)
 
     def test_process_stages_capture_inputs_and_intermediate_results(self):
         phases = self.report['process']['phases']
