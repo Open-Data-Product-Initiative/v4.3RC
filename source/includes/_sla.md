@@ -5,17 +5,11 @@
 ```yml
 SLA:
   declarative:
-    - dimension: selected dimension
-      displaytitle:
-      description:
-      objective: 
-      unit:
-  executable:
-    - dimension: selected dimension
-      type:  
-      version: 
-      reference: 
-      spec:
+    default:
+      dimensions:
+        - dimension: uptime
+          objective: 99
+          unit: percent
 ```
 
 Data Service Level Agreement (SLA) **Object** contains attributes which define the desired and promised quality of the data product. 
@@ -203,7 +197,7 @@ SLA:
 | **unit** | attribute | Options: percent, milliseconds, seconds, minutes, hours, days, weeks, months, years, never, date, null | Measurement unit for the SLA objective. If "date" is used, format should be dd/mm/yyyy. |
 | **weight** | attribute | integer | Optional. Relative importance as percentage of the SLA dimension when calculating the product's overall SLA score. Must be an integer (no decimals). User-editable. |
 | **displaytitle** | object | - | Dimension title to be shown in UIs. Localized per language. |
-| **description** | object | - | Description of the SLA package or specific dimension, localized per language. |
+| **description** | object or string | - | Use localized text for a package. A dimension also accepts a plain string. |
 | **executable** | element | - | Grouping element for SLA monitoring logic. Monitoring definitions are provided as code in the `spec` field for each dimension. |
 | **type** | attribute | string | Name of the monitoring system (e.g., Prometheus). Must support SLA-as-code. |
 | **spec** | element | YAML/URL/string | Monitoring logic for the defined dimension. Can be inline YAML, plain string, or URL to code file. |

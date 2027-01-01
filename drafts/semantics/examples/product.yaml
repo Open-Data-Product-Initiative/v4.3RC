@@ -1,6 +1,13 @@
-schema: https://example.org/odps/4.3/schema/odps.yaml
+schema: https://opendataproducts.org/v4.3RC/schema/odps.yaml
 version: "4.3"
 product:
+  details:
+    en:
+      name: Accounts and transactions
+      productID: accounts-and-transactions
+      type: dataset
+      visibility: public
+      status: draft
   semantics:
     $ref: ./semantics/semantics.yaml
   dataAccess:

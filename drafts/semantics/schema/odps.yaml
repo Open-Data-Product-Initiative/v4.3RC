@@ -13,6 +13,7 @@ properties:
     description: Current ODPS version identifier. Quote numeric-looking values in YAML so they remain strings.
     examples:
     - '4.3'
+    const: '4.3'
   product:
     type: object
     properties:
@@ -27,9 +28,11 @@ properties:
               name:
                 type: string
                 description: The name of the product.
+                maxLength: 256
               productID:
                 type: string
                 description: Product identifier.
+                maxLength: 256
               governanceProfile:
                 type: string
                 description: Indicates the governance maturity applied to the data product. The value describes the expected
@@ -57,7 +60,6 @@ properties:
                 - organisation
                 - dataspace
                 - public
-                - internal
               status:
                 type: string
                 description: The status of the product.
@@ -139,8 +141,12 @@ properties:
                 format: uri
                 description: Valid URL of the logo.
               outputFileFormats:
-                type: array
+                type:
+                - string
+                - array
                 description: Output file formats for data product.
+                items:
+                  type: string
               brandSlogan:
                 type: string
                 description: Brand related slogan.
@@ -167,27 +173,39 @@ properties:
                 type: array
                 items:
                   type: string
+                  format: uri
             required:
             - name
             - productID
             - visibility
             - status
             - type
+        minProperties: 1
+        additionalProperties: false
       contract:
         type: object
         $ref: '#/$defs/ContractProfiles'
       SLA:
-        type: object
-        $ref: '#/$defs/Sla'
+        oneOf:
+        - &id001
+          $ref: '#/$defs/StandaloneReference'
+        - $ref: '#/$defs/Sla'
       dataQuality:
-        type: object
-        $ref: '#/$defs/DataQuality'
+        oneOf:
+        - *id001
+        - $ref: '#/$defs/DataQuality'
       pricingPlans:
         type: object
         $ref: '#/$defs/PricingPlans'
       license:
-        type: object
-        $ref: '#/$defs/License'
+        oneOf:
+        - *id001
+        - type: object
+          minProperties: 1
+          additionalProperties: false
+          patternProperties:
+            ^[a-z]{2}$:
+              $ref: '#/$defs/License'
       dataAccess:
         type: object
         $ref: '#/$defs/DataAccessConfiguration'
@@ -195,13 +213,19 @@ properties:
         type: object
         $ref: '#/$defs/DataHolder'
       paymentGateways:
-        type: object
-        $ref: '#/$defs/PaymentGateway'
+        oneOf:
+        - *id001
+        - $ref: '#/$defs/PaymentGateway'
       productStrategy:
         type: object
         $ref: '#/$defs/ProductStrategy'
       semantics:
         $ref: '#/$defs/Semantics'
+    required:
+    - details
+    patternProperties:
+      ^x-: {}
+    additionalProperties: false
 required:
 - schema
 - version
@@ -255,17 +279,12 @@ $defs:
         description: Hash algorithm used for the bytes of the build artifact at buildURL.
       checksum:
         type: string
-        pattern: ^[0-9a-fA-F]+$
+        minLength: 1
+        not:
+          pattern: '[^0-9a-fA-F]'
         description: Full hexadecimal digest of the build artifact at buildURL.
     minProperties: 1
     additionalProperties: false
-    dependentRequired:
-      hashType:
-      - checksum
-      - buildURL
-      checksum:
-      - hashType
-      - buildURL
     allOf:
     - if:
         properties:
@@ -300,6 +319,18 @@ $defs:
           checksum:
             minLength: 128
             maxLength: 128
+    - if:
+        not:
+          required:
+          - $ref
+      then:
+        dependentRequired:
+          hashType:
+          - checksum
+          - buildURL
+          checksum:
+          - hashType
+          - buildURL
   ContractProfilePackageReference:
     type: object
     description: References an external package containing named data contract profiles. The referenced package must contain
@@ -343,13 +374,22 @@ $defs:
         type: object
         description: defines the dimensions and aimed/intended SLA levels in defined unit.
         additionalProperties:
-          $ref: '#/$defs/SlaDefinition'
+          oneOf:
+          - *id001
+          - $ref: '#/$defs/SlaDefinition'
+        required:
+        - default
       executable:
         type: array
         description: Grouping element for SLA monitoring logic. Monitoring definitions are provided as code in the spec field
           for each dimension.
         items:
           $ref: '#/$defs/SlaDefinition'
+    required:
+    - declarative
+    not:
+      required:
+      - $ref
   DataQuality:
     type: object
     description: Contains array of data quality dimensions with optional computational monitoring object. Under this element
@@ -359,12 +399,21 @@ $defs:
         type: object
         description: Captures target levels for defined quality dimensions.
         additionalProperties:
-          $ref: '#/$defs/DQDefinition'
+          oneOf:
+          - *id001
+          - $ref: '#/$defs/DQDefinition'
+        required:
+        - default
       executable:
         type: array
         description: Allows integration with supported Everything as Code tools.
         items:
           $ref: '#/$defs/DQDefinition'
+    required:
+    - declarative
+    not:
+      required:
+      - $ref
   DataAccess:
     type: object
     description: Named data access definitions. The default access profile is required.
@@ -409,7 +458,14 @@ $defs:
     type: object
     description: Named payment gateway definitions, commonly including default.
     additionalProperties:
-      $ref: '#/$defs/PaymentGateways'
+      oneOf:
+      - *id001
+      - $ref: '#/$defs/PaymentGateways'
+    required:
+    - default
+    not:
+      required:
+      - $ref
   ProductStrategy:
     type: object
     description: Connects the data product to business objectives and KPIs.
@@ -450,12 +506,6 @@ $defs:
         items:
           type: object
           $ref: '#/$defs/KPI'
-          required:
-          - id
-          - name
-          - unit
-          - target
-          - calculation
       relatedKPIs:
         type: array
         description: Secondary/cross-unit KPIs to monitor side-effects and additional value (informational; not for prioritization).
@@ -469,7 +519,6 @@ $defs:
           type: object
           $ref: '#/$defs/Languages'
     required:
-    - productKPIs
     - contributesToKPI
   PricingPlans:
     type: object
@@ -498,7 +547,10 @@ $defs:
         type: string
         description: Name of the monitoring system. Must support SLA-as-code.
       spec:
-        type: string
+        type:
+        - object
+        - array
+        - string
         description: Monitoring logic for the defined dimension. Can be inline YAML, plain string, or URL to code file.
       reference:
         type: string
@@ -529,6 +581,12 @@ $defs:
         type: array
         items:
           $ref: '#/$defs/SLADimension'
+        minItems: 1
+    allOf:
+    - not:
+        required:
+        - $ref
+    type: object
   DQDefinition:
     type: object
     not:
@@ -583,6 +641,9 @@ $defs:
         properties:
           spec:
             type: object
+    - not:
+        required:
+        - $ref
   SLADimension:
     type: object
     description: Defines the SLA dimension.
@@ -627,8 +688,9 @@ $defs:
         - 'null'
         description: Measurement unit for the SLA objective.
       description:
-        type: string
-        description: the description of the SLA dimension
+        oneOf:
+        - type: string
+        - $ref: '#/$defs/Languages'
       displaytitle:
         type: object
         description: Dimension title to be shown in UIs.
@@ -741,6 +803,8 @@ $defs:
       valueAddedTaxPercentage:
         type: integer
         description: Value Added Tax Percentage
+        minimum: 0
+        maximum: 100
       validFrom:
         type: string
         format: date-time
@@ -769,15 +833,31 @@ $defs:
       paymentGateway:
         type: object
         description: Reference to an available payment gateway definition.
+        $ref: '#/$defs/StandaloneReference'
+        properties:
+          $ref:
+            pattern: ^#/product/paymentGateways/(?:[^/~]|~[01])+$
       dataQuality:
         type: object
         description: Reference to a defined data quality package.
+        $ref: '#/$defs/StandaloneReference'
+        properties:
+          $ref:
+            pattern: ^#/product/dataQuality/declarative/(?:[^/~]|~[01])+$
       SLA:
         type: object
         description: Reference to a defined SLA specification.
+        $ref: '#/$defs/StandaloneReference'
+        properties:
+          $ref:
+            pattern: ^#/product/SLA/declarative/(?:[^/~]|~[01])+$
       access:
         type: object
         description: Reference to a defined data access method.
+        $ref: '#/$defs/StandaloneReference'
+        properties:
+          $ref:
+            pattern: ^#/product/dataAccess/(?:[^/~]|~[01])+$
       type:
         type: string
         enum:
@@ -809,13 +889,15 @@ $defs:
             description: Background and purpose of the license.
           restrictions:
             type: string
-            maxLength: 255
+            maxLength: 512
             description: Restrictions of the license.
           geographicalArea:
-            type: array
-            description: License right restricted to the geographical area.
-            items:
+            oneOf:
+            - &id002
               type: string
+              pattern: ^[A-Z]{2}$
+            - type: array
+              items: *id002
           permanent:
             type: boolean
             description: License with no expiration date.
@@ -986,6 +1068,7 @@ $defs:
       ^[a-z]{2}$:
         $ref: '#/$defs/DataHolderDetails'
     minProperties: 1
+    additionalProperties: false
   DataHolderDetails:
     type: object
     properties:
@@ -1030,6 +1113,7 @@ $defs:
       telephone:
         type: string
         description: The telephone number.
+        pattern: ^\+[1-9][0-9]{1,14}$
       streetAddress:
         type: string
         description: The street address.
@@ -1046,6 +1130,7 @@ $defs:
       addressCountry:
         type: string
         description: The country.
+        pattern: ^[A-Z]{2}$
       aggregateRating:
         type: string
         description: The average rating based on multiple ratings or reviews.
@@ -1092,6 +1177,9 @@ $defs:
         - string
         description: Contains the executable or declarative logic for the payment gateway integration. Can be inline YAML,
           stringified logic, or link to external file.
+    not:
+      required:
+      - $ref
   KPI:
     type: object
     description: Single higher-level business KPI (from SMART objectives) that this product is accountable for.
@@ -1135,10 +1223,7 @@ $defs:
         type: string
         description: Human-readable formula
     required:
-    - id
     - name
-    - unit
-    - target
   Languages:
     type: object
     patternProperties:
@@ -1148,16 +1233,18 @@ $defs:
     minProperties: 1
     additionalProperties: false
     description: Allows multilingual text fields where keys are ISO 639-1 language codes.
-  SemanticReference: &id004
+  StandaloneReference:
     type: object
     properties:
-      $ref: &id003
+      $ref: &id005
         type: string
         format: uri-reference
         minLength: 1
     required:
     - $ref
     additionalProperties: false
+  SemanticReference:
+    $ref: '#/$defs/StandaloneReference'
   SemanticDocument:
     type: object
     properties:
@@ -1172,16 +1259,16 @@ $defs:
         - application/n-quads
         - application/json
         - application/yaml
-      version: &id001
+      version: &id003
         type: string
         minLength: 1
-      description: *id001
+      description: *id003
       sources:
         type: array
-        items: *id001
+        items: *id003
         minItems: 1
         uniqueItems: true
-      spec: *id001
+      spec: *id003
     required:
     - format
     additionalProperties: false
@@ -1192,23 +1279,23 @@ $defs:
   SemanticAssessment:
     type: object
     properties:
-      overallScore: &id002
+      overallScore: &id004
         type: integer
         minimum: 0
         maximum: 100
-      coverage: *id002
-      mappingConfidence: *id002
-      semanticCompleteness: *id002
-      consistency: *id002
-      traceability: *id002
+      coverage: *id004
+      mappingConfidence: *id004
+      semanticCompleteness: *id004
+      consistency: *id004
+      traceability: *id004
       structuralValidity:
         type: string
         enum:
         - valid
         - invalid
         - notEvaluated
-      summary: *id001
-      method: *id003
+      summary: *id003
+      method: *id005
       assessedAt:
         type: string
         format: date-time
@@ -1221,7 +1308,7 @@ $defs:
       properties:
         artifact:
           $ref: '#/$defs/SemanticProfile'
-        artifactVersion: *id001
+        artifactVersion: *id003
         assessment:
           $ref: '#/$defs/SemanticAssessment'
         report:
@@ -1238,11 +1325,11 @@ $defs:
         additionalProperties:
           type: object
           properties:
-            name: *id001
-            type: *id001
-            url: *id003
-            apiURL: *id003
-            description: *id001
+            name: *id003
+            type: *id003
+            url: *id005
+            apiURL: *id005
+            description: *id003
           required:
           - name
           additionalProperties: false
@@ -1269,7 +1356,17 @@ $defs:
     oneOf:
     - $ref: '#/$defs/SemanticObject'
     - $ref: '#/$defs/SemanticReference'
-  SemanticAccessReference: *id004
+  SemanticAccessReference:
+    type: object
+    properties:
+      $ref:
+        type: string
+        format: uri-reference
+        minLength: 1
+        pattern: ^#/product/semantics/payloads/(?:[^/~]|~[01])*$
+    required:
+    - $ref
+    additionalProperties: false
   SemanticAccessBinding:
     oneOf:
     - $ref: '#/$defs/SemanticAccessReference'
@@ -1281,11 +1378,14 @@ $defs:
           items:
             type: object
             properties:
-              operationId: *id001
+              operationId: *id003
               status:
                 type: string
-                pattern: ^(?:[1-5][0-9][0-9]|default)$
-              mediaType: *id001
+                oneOf:
+                - const: default
+                - pattern: ^[1-5][0-9]{2}$
+                  maxLength: 3
+              mediaType: *id003
               semantics:
                 $ref: '#/$defs/SemanticAccessReference'
             required:

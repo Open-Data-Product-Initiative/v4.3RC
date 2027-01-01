@@ -324,6 +324,8 @@ def materialize_placeholder(value: Any) -> Any:
         return True
     if token == "number or string":
         return "1"
+    if token == "string: two-letter country code":
+        return "FI"
     if token == "string: email":
         return "contact@example.org"
     if token == "string: url":

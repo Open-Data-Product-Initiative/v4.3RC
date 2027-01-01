@@ -382,12 +382,12 @@ product:
       logoURL: 'https://mindmote.fi/logo.png'
       description: Digital Economy services and tools
       URL: 'https://mindmote.fi'
-      telephone: +35845 0232 2323
+      telephone: "+3584502322323"
       streetAddress: Koulukatu 1
       postalCode: '33100'
       addressRegion: Pirkanmaa
       addressLocality: Tampere
-      addressCountry: Finland
+      addressCountry: FI
       aggregateRating: ''
       ratingCount: 1245
       slogan: ''

@@ -20,11 +20,9 @@ dataQuality:
           unit: percentage
           weight: 40
   executable:
-    - dimension: selected dimension
-      type:  
-      version: 
-      reference: 
-      spec:
+    - type: Custom
+      version: "1"
+      spec: checks/quality.yaml
 ```
 Data quality is essential for one main reason: You give customers the best experience when you make decisions using accurate data. A great customer experience leads to happy customers, brand loyalty, and higher revenue for your business. Information is only valuable if it is of high quality.  
 

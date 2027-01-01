@@ -67,11 +67,11 @@ product:
         definition: "{{string}}"
         restrictions: "{{string}}"
         geographicalArea:
-          - "{{string}}"
+          - "{{string: two-letter country code}}"
         permanent: "{{boolean}}"
         exclusive: "{{boolean}}"
         rights:
-          - "{{string}}"
+          - "{{enum: Reproduction | Display | Distribution | Adaptation | Reselling | Transferring | Sublicensing}}"
       termination:
         noticePeriod: "{{integer}}"
         terminationConditions: "{{string}}"
