@@ -38,3 +38,5 @@ contract:
 ### Updating an earlier 4.3 Semantics draft
 
 Convert each named entry in `product.semantics.sources` to a list item. Include its `name` and `url`, adding the service URL if the earlier entry omitted it. Update document source references to use the service name, or set the optional `id` to the former map key to preserve existing references.
+
+For `assessment.method`, use the configured candidate matching mode. In an older SDK report the top-level `confidenceMethod` records that mode. A coverage URI alone cannot identify it. If the mode is unknown, omit the optional field in the product and recover the run configuration before migrating a detailed report, where the field is required. Keep the coverage calculation identifier in `metrics.<metric>.method`.

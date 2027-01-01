@@ -1615,8 +1615,14 @@
                 },
                 "method": {
                     "type": "string",
-                    "format": "uri-reference",
-                    "minLength": 1
+                    "enum": [
+                        "exact",
+                        "normalized-levenshtein",
+                        "jaro-winkler",
+                        "jaccard",
+                        "mixed"
+                    ],
+                    "description": "Candidate matching method used for this assessment."
                 },
                 "assessedAt": {
                     "type": "string",

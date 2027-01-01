@@ -11,7 +11,7 @@
     "pathNotation": "RFC 6901 JSON Pointer"
   },
   "assessment": {
-    "method": "urn:example:field-coverage-v1-draft",
+    "method": "exact",
     "assessedAt": "2026-12-09T10:00:00Z"
   },
   "fields": [

@@ -18,7 +18,7 @@ product:
           $ref: ./assessment-report.json
         assessment:
           coverage: 67
-          method: urn:example:field-coverage-v1-draft
+          method: exact
           assessedAt: '2026-12-09T10:00:00Z'
           summary: >-
             Two of three evaluated fields have proposed or accepted mappings.
@@ -29,17 +29,17 @@ product:
 |---|---|---|
 | `artifact` | Document or reference | Required in a wrapper. Identifies the semantic document being assessed. Access bindings still target the named payload profile. |
 | `artifactVersion` | String | Optional. Identifies the version of a referenced artifact. For inline content use its `version`. If both are present, they must match. An immutable reference can also identify the version. |
-| `assessment` | Object | Optional. Summarizes results for this artifact, scope and time. Identify the scope in the method, summary or report. Reassess applicability when the artifact or scope changes. |
+| `assessment` | Object | Optional. Summarizes results for this artifact, scope and time. Identify the scope in the summary or report. Reassess applicability when the artifact or scope changes. |
 | `report` | Reference | Optional. Standalone `$ref` to detailed evidence. Producers may use the draft report profile or another report format. [Report schema](schema/assessment-report.json) · [Example report](semantics-examples/assessment-report.json) |
 
 ### Assessment fields
 
 | Field in `assessment` | Value | Interpretation |
 |---|---|---|
-| `method` | URI-reference | Identifies the assessment method and its version. The method defines calculations and weights. Comparisons across methods or scopes require supporting evidence. |
+| `method` | Enum | Candidate matching method used. Choose one value from [Candidate matching methods](#candidate-matching-methods). |
 | `assessedAt` | RFC 3339 date-time | When the assessment took place. |
 | `summary` | String | Records findings, uncertainty or limitations, such as fields missing a unit. |
-| `overallScore` | Integer 0–100 | Summary score calculated by the identified method. |
+| `overallScore` | Integer 0–100 | Summary score for the assessed scope. Document its calculation in the report. |
 | `coverage` | Integer 0–100 | Extent to which assessed fields have descriptions or mappings. Sample coverage applies only to observed fields. |
 | `mappingConfidence` | Integer 0–100 | Method-based estimate for the assessed mappings. A claim of calibrated probability requires independent evaluation evidence. |
 | `semanticCompleteness` | Integer 0–100 | Extent to which fields have the information needed for their use, such as a unit for a measurement. |
@@ -48,6 +48,20 @@ product:
 | `traceability` | Integer 0–100 | Extent to which evidence or provenance can be identified for the assessed descriptions and mappings. |
 
 All assessment fields are optional. Omit unavailable scores. Zero is a measured result. An assessment alone does not establish semantic correctness or human approval.
+
+## Candidate matching methods
+
+Use one of these case-sensitive values for `assessment.method` in a payload profile or an interoperable assessment report.
+
+| Value | How candidates are scored |
+|---|---|
+| `exact` | Compares normalized labels for equality. The score is 100 for an exact match and 0 for a mismatch. |
+| `normalized-levenshtein` | Counts single-character edits and divides by the length of the longer normalized label. Fewer edits give a higher similarity score. |
+| `jaro-winkler` | Scores matching characters and transpositions. A shared prefix can raise the score for already similar labels. |
+| `jaccard` | Divides the number of distinct tokens shared by both labels by the number of distinct tokens in either label. |
+| `mixed` | Applies all four methods above and takes the highest available component score. Record `mixed` for the run even when a single component wins for a candidate. |
+
+A label score measures lexical similarity. Record model-assisted review in the report’s process phases. Coverage calculations have their own method field under `metrics`.
 
 ## Interoperable assessment report profile
 
@@ -82,27 +96,9 @@ The optional [assessment report JSON Schema](schema/assessment-report.json) defi
 | Calculation | A report using this method MUST provide numerator, denominator and integer result for each applicable metric. Count unique field paths within scope. For a nonzero denominator, calculate `floor((200 × numerator + denominator) / (2 × denominator))`, rounding halves upward. Omit a metric with a zero denominator. |
 | Exclusions | Exclude partial, failed or unperformed searches from denominators and retain them in the detailed report. Exclude unevaluated mappings from the two mapping denominators. This retrieval-assisted method can exclude valid manual mappings without completed searches; other methods may assess them. |
 | Interpretation | Consider denominators and exclusions. Sample results apply only to observed fields; methods and scopes are not automatically comparable. None of these ratios is confidence, precision, recall, semantic correctness or a calibrated probability. |
-| ODPS `coverage` | `mappingCoverage` MAY populate `assessment.coverage` only when the method and scope make clear that proposals are included. The three ratios are not interchangeable. |
+| ODPS `coverage` | `mappingCoverage` MAY populate `assessment.coverage` only when the report identifies this coverage calculation and its scope, including proposals. The three ratios are not interchangeable. |
 | Calibration | A claim of calibrated semantic correctness needs an evaluation or calibration method and reference-set identifiers, plus supporting evidence; identifiers alone do not prove calibration. Accurate lexical distance is not semantic calibration. |
 | Report consistency | Resolve `artifact.reference` relative to the report. When comparing the report to its enclosing assessment, their method and scope must be consistent. Structural validation need not fetch remote content. |
-
-## Candidate matching methods
-
-The following methods are informative examples. `assessment.method` identifies a method and version by URI-reference; it is not a fixed enumeration and does not mandate a provider, model, vocabulary, threshold or automatic approval.
-
-| Method | Evidence and limits |
-|---|---|
-| Exact label match | Compare labels after a documented normalization; the normalized labels are equal or unequal. A lexical match identifies candidates, not equivalent meanings. Several concepts can share a label. |
-| [Normalized Levenshtein similarity](https://xlinux.nist.gov/dads/HTML/Levenshtein.html) | For normalized strings `a` and `b`, `1 - d(a,b) / max(length(a), length(b))`, where `d` is the minimum number of single-character insertions, deletions and substitutions. Define the result as `1` if both strings are empty. Multiply by 100 if presenting a 0–100 scale. Measures spelling similarity on the normalized strings, not semantic equivalence. An ontology-matching example uses this normalization of edit distance. |
-| Embedding cosine similarity | For nonzero text embedding vectors `u` and `v`, `(u · v) / (‖u‖ ‖v‖)`. Record the embedding model, version, input text and preprocessing. Estimates similarity in the model's vector space. The result is typically between -1 and 1; it is not itself a probability of a correct mapping. Similar or related concepts need not be interchangeable. |
-| Vocabulary mapping relation | Inspect explicit relations such as SKOS `exactMatch` or `closeMatch` between concepts. A declared relation is semantic evidence with the scope and provenance of its source. An identical label is not a `skos:exactMatch` assertion; SKOS mapping properties relate concepts, not an unnamed JSON field directly to a concept. |
-
-| Assessment practice | Meaning |
-| --- | --- |
-| Scores and confidence | These formulas do not by themselves define `mappingConfidence`. A candidate may have a lexical score while semantic confidence is unavailable. Record the score and method in the report; omit `mappingConfidence` unless mappings have been assessed. A scope-level confidence is distinct from individual candidate scores. |
-| Method and evidence | Record applicable scope, normalization, model and version, candidate scores, vocabulary provenance and review decisions. Document score combinations and thresholds, including handling of missing definitions, ambiguous candidates and unassessed fields. A scored suggestion is not automatically accepted. |
-| Evaluation | An LLM's output or self-reported confidence is not automatically calibrated. Support accuracy or probability claims with an independently reviewed reference set and explicit evaluation or calibration method. Scores from different models, versions, methods or scopes are not directly comparable without evidence. |
-| References | [Ontology matching proceedings](https://moex.inria.fr/files/reports/ISWC2019-OM-ws.pdf), [Sentence Transformers](https://sbert.net/docs/sentence_transformer/usage/semantic_textual_similarity.html), and [SKOS mapping properties](https://www.w3.org/TR/skos-reference/#mapping). |
 
 ## Design rationale
 

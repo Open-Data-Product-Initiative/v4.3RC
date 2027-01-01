@@ -28,8 +28,8 @@ Install the declared `requirements-dev.txt` dependencies, including
 `jsonschema[format]`, before running the checker. If the RFC 3339 date-time
 checker is unavailable, the report checker fails rather than silently skipping it.
 This independent check does not prove all phases were reported, resolve references,
-verify evidence, or prove semantic correctness, review or calibration. The example method URI uses the
-reserved `example` namespace as a placeholder, not a published identifier.
+verify evidence, or prove semantic correctness, review or calibration. The payload assessment and the interoperable report use the same fixed list of
+[candidate matching methods](assessment-methods.md#candidate-matching-methods).
 
 ## Access bindings
 

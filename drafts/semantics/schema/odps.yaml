@@ -1208,7 +1208,15 @@ $defs:
         - invalid
         - notEvaluated
       summary: *id001
-      method: *id003
+      method:
+        type: string
+        enum:
+        - exact
+        - normalized-levenshtein
+        - jaro-winkler
+        - jaccard
+        - mixed
+        description: Candidate matching method used for this assessment.
       assessedAt:
         type: string
         format: date-time

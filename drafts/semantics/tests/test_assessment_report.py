@@ -33,6 +33,20 @@ class AssessmentReportTests(unittest.TestCase):
         self.assertEqual((EXAMPLE.parent / self.report['profileSchema']).resolve(), SCHEMA.resolve())
         self.assertTrue((EXAMPLE.parent / self.report['artifact']['reference']).is_file())
 
+    def test_matching_methods_in_product_and_report(self):
+        product_schema = json.loads((HERE / 'schema/odps.json').read_text())
+        payload = Draft202012Validator(product_schema['$defs']['SemanticAssessment'])
+        report = Draft202012Validator(self.schema)
+        methods = ['exact', 'normalized-levenshtein', 'jaro-winkler', 'jaccard', 'mixed']
+        for method in methods + ['urn:example:field-coverage-v1-draft', 'llm', 'Mixed', None]:
+            with self.subTest(method=method):
+                self.report['assessment']['method'] = method
+                self.assertEqual(payload.is_valid({'method': method}), method in methods)
+                self.assertEqual(report.is_valid(self.report), method in methods)
+        self.assertTrue(payload.is_valid({}))
+        del self.report['assessment']['method']
+        self.assertFalse(report.is_valid(self.report))
+
     def test_profile_schema_reference_is_not_fetched(self):
         report = copy.deepcopy(self.report)
         report['profileSchema'] = 'https://example.invalid/unavailable-schema.json'
