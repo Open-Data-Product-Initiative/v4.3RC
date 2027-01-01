@@ -1,6 +1,10 @@
-# ODPS 4.2
+# ODPS v4.3 RC
 
-**Status: Final release.** This repository contains the authoritative ODPS 4.2 schemas, examples, migration guidance, and conformance fixtures.
+The [v4.3 release candidate](drafts/semantics/README.md) is available for review.
+
+## ODPS 4.2
+
+**Status: Final release.** The `source/` directory contains the ODPS 4.2 schemas, examples, migration guidance, and conformance fixtures.
 
 See more from 
 * https://governance.opendataproducts.org/v1/specification/releases

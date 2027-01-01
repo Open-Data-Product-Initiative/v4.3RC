@@ -25,7 +25,7 @@ jobs:
       run: python -m pip install -r requirements-dev.txt
     - name: Validate ODPS spec alignment
       run: python scripts/validate_spec_alignment.py
-    - name: Test ODPS 4.3 semantics draft
+    - name: Test ODPS v4.3 RC
       run: python -m unittest discover -s drafts/semantics/tests -v
     - name: Set up Ruby
       uses: ruby/setup-ruby@v1

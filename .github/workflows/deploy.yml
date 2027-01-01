@@ -1,4 +1,4 @@
-name: Deploy development specification
+name: Deploy ODPS v4.3 RC
 
 on:
   push:
@@ -28,7 +28,7 @@ jobs:
         with:
           ruby-version: '3.2'
           bundler-cache: true
-      - name: Prepare 4.3 development specification
+      - name: Prepare ODPS v4.3 RC
         run: python drafts/semantics/prepare_site.py
       - name: Build specification
         run: bundle exec middleman build

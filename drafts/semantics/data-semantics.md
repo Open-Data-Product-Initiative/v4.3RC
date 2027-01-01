@@ -1,6 +1,6 @@
 # Data Semantics
 
-**Development version.** This proposed ODPS 4.3 component may change before release.
+**ODPS v4.3 RC.** Data Semantics is available for review in this release candidate.
 
 The optional `product.semantics` component describes the meaning of the product and its payloads.
 

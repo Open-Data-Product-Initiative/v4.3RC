@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Derive the unpublished development schema from the frozen 4.2 schema."""
+"""Derive the v4.3 RC schema from the frozen 4.2 schema."""
 import json
 from pathlib import Path
 import yaml
@@ -7,8 +7,8 @@ import yaml
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 base = json.loads((ROOT / 'source/schema/odps.json').read_text())
-base['title'] = 'ODPS 4.3 Development version — semantics and contracts draft'
-base['description'] = 'Development version, not a released standard. Unreleased ODPS 4.3 schema based on ODPS 4.2.'
+base['title'] = 'ODPS v4.3 RC'
+base['description'] = 'Release candidate schema for ODPS v4.3, based on ODPS 4.2.'
 ref = lambda name: {'$ref': '#/$defs/' + name}
 string = {'type': 'string', 'minLength': 1}
 uri = {'type': 'string', 'format': 'uri-reference', 'minLength': 1}

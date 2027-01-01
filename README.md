@@ -2,7 +2,7 @@
   <img src="https://opendataproducts.org/images/logo-bule.png" alt="Open Data Product Specification" width="300">
 </p>
 
-# Open Data Product Specification (ODPS)
+# Open Data Product Specification (ODPS) v4.3 RC
 
 The **Open Data Product Specification (ODPS)** is a vendor-neutral, open-source, machine-readable metadata model for data products.  
 It defines the key **objects, attributes, and relationships** that describe digital data products — enabling a consistent, interoperable way to manage, share, and monetize them.
@@ -11,6 +11,10 @@ Built on established standards such as **schema.org**, ODPS applies modern produ
 It is designed for **both open and commercial data products**, supporting interoperability, monetization, and AI-native automation across ecosystems.
 
 ---
+
+## ODPS v4.3 RC
+
+The release candidate adds Data Semantics and extends Contract profiles. See the [specification](https://opendataproducts.org/v4.3/) and the [4.2 to 4.3 migration guide](drafts/semantics/migration-4.2-to-4.3.md).
 
 ## ODPS 4.2 — Reusable Data Contract Profiles
 

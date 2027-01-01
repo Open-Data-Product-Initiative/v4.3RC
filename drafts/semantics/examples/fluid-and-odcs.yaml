@@ -1,4 +1,4 @@
-# Illustrative ODPS 4.3 development document; example.org URLs are placeholders.
+# Illustrative ODPS v4.3 RC document; example.org URLs are placeholders.
 schema: https://opendataproducts.org/v4.3/schema/odps.yaml
 version: "4.3"
 product:
