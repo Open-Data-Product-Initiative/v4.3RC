@@ -42,6 +42,6 @@ access_text = access.read_text(encoding='utf-8').replace('Data Contract profile'
 binding_row = '| **semantics** | object | profile reference or bindings | Optional. Selects the semantic description of the payload delivered by this interface. [Data Access bindings](#data-access-bindings) |'
 bindings = (DRAFT / 'access-semantics.md').read_text(encoding='utf-8')
 access.write_text(access_text.rstrip() + '\n' + binding_row + '\n\n' + bindings, encoding='utf-8')
-for name in ('odps.json', 'odps.yaml', 'assessment-report.json'):
+for name in ('odps.json', 'odps.yaml', 'semantics.json', 'payload-profile.json', 'assessment-report.json'):
     shutil.copyfile(DRAFT / 'schema' / name, SOURCE / 'schema' / name)
 shutil.copytree(DRAFT / 'examples', SOURCE / 'semantics-examples', dirs_exist_ok=True)

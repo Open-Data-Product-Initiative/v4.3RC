@@ -1,6 +1,7 @@
 import copy
 import importlib.util
 import json
+import re
 import shutil
 import tempfile
 import unittest
@@ -41,22 +42,65 @@ class SemanticsTests(unittest.TestCase):
     def test_schema_representations_match(self):
         self.assertEqual(json.loads((HERE / 'schema/odps.json').read_text()), yaml.safe_load((HERE / 'schema/odps.yaml').read_text()))
 
+    def test_standalone_schemas_and_onboarding_example(self):
+        schema_dir = HERE / 'schema'
+        collection = json.loads((schema_dir / 'semantics.json').read_text())
+        profile = json.loads((schema_dir / 'payload-profile.json').read_text())
+        for schema in (collection, profile):
+            Draft202012Validator.check_schema(schema)
+            for name, definition in schema['$defs'].items():
+                self.assertEqual(definition, validator.SCHEMA['$defs'][name])
+        docs = (HERE / 'data-semantics.md').read_text()
+        snippet = yaml.safe_load(re.search(r'```yaml\n(.*?)```', docs, re.S)[1])
+        semantics = snippet['product']['semantics']
+        Draft202012Validator(collection).validate(semantics)
+        Draft202012Validator(profile).validate(semantics['payloads']['default'])
+        self.assertFalse(Draft202012Validator(collection).is_valid({'productSemantics': {}}))
+        rows = re.findall(r'^\| `([^`]+)` \| .*?\[(?:mapping-schema|mapping-shapes)\]', docs, re.M)
+        formats = profile['$defs']['SemanticDocument']['properties']['format']['enum']
+        self.assertCountEqual(rows, formats)
+
+    def test_sdk_generated_semantics_profile_and_assessment_wrapper(self):
+        # Captured from the SDK Semantics exporter with stubbed vocabulary search.
+        snippet = json.loads((HERE / 'tests/fixtures/sdk-semantics-snippet.json').read_text())
+        semantics = snippet['product']['semantics']
+        schema = {'$defs': validator.SCHEMA['$defs'], '$ref': '#/$defs/Semantics'}
+        check = Draft202012Validator(schema)
+        self.assertEqual(list(check.iter_errors(semantics)), [])
+        product = yaml.safe_load((HERE.parents[1] / 'tests/fixtures/schema-conformance/valid-contract-access-target.yml').read_text())
+        product['product']['semantics'] = copy.deepcopy(semantics)
+        self.assertEqual(list(Draft202012Validator(validator.SCHEMA).iter_errors(product)), [])
+        artifact = json.loads(semantics['payloads']['default']['spec'])
+        self.assertEqual(artifact['mappings'][0]['concept_uri'], 'urn:example:wind')
+        self.assertEqual(artifact['mappings'][0]['decision'], 'proposed')
+        semantics['payloads']['default'] = {
+            'artifact': semantics['payloads']['default'],
+            'report': {'$ref': './assessment.json'},
+            'confidenceMethod': artifact['confidenceMethod'],
+        }
+        self.assertEqual(list(check.iter_errors(semantics)), [])
+        semantics['payloads']['default']['confidenceMethod'] = ''
+        self.assertTrue(list(check.iter_errors(semantics)))
+
     def test_42_product_without_semantics_valid(self):
         base = yaml.safe_load((HERE.parents[1] / 'tests/fixtures/schema-conformance/valid-contract-access-target.yml').read_text())
         self.assertEqual(list(Draft202012Validator(validator.SCHEMA).iter_errors(base)), [])
         self.product = base
         self.assertEqual(self.check()[0], [])
 
-    def test_product_only_and_single_binding(self):
+    def test_default_payload_and_single_binding(self):
         self.product['product'].pop('dataAccess')
-        self.sem.pop('payloads')
-        self.assertEqual(self.check()[0], [])
         self.sem['payloads'] = {'default': {'format': 'text/turtle', 'spec': '@prefix ex: <https://example.org/> .'}}
         self.product['product']['dataAccess'] = {'default': {'outputPortType': 'API', 'semantics': {'$ref': '#/product/semantics/payloads/default'}}}
         self.assertEqual(self.check()[0], [])
 
     def test_invalid_shapes(self):
+        doc = {'format': 'application/json'}
         cases = [
+            {},
+            {'productSemantics': doc},
+            {'productSemantics': doc, 'payloads': {'default': doc}},
+            {'sources': [{'name': 'Terms', 'url': 'https://example.org'}]},
             {'payloads': {'other': {'format': 'text/turtle', 'spec': 'x'}}},
             {'payloads': {'default': {'format': 'text/turtle', 'spec': 'x', 'file': 'x'}}},
             {'payloads': {'default': {'format': 'text/turtle', 'file': 'x'}}},
@@ -70,20 +114,21 @@ class SemanticsTests(unittest.TestCase):
                 self.assertTrue(self.check()[0])
 
     def test_sources_use_names_or_explicit_ids(self):
+        self.sem['payloads']['default'] = yaml.safe_load((self.sem_path.parent / 'account-profile.yaml').read_text())
         self.sem['sources'] = [
             {'name': 'Enterprise glossary', 'url': 'https://example.org/glossary'},
             {'name': 'Vocabulary service', 'url': 'https://example.org/vocab', 'id': 'vocab'},
         ]
-        self.sem['productSemantics']['sources'] = ['Enterprise glossary', 'vocab']
+        self.sem['payloads']['default']['sources'] = ['Enterprise glossary', 'vocab']
         self.assertEqual(self.check()[0], [])
 
     def test_sources_require_a_list_and_unambiguous_references(self):
-        self.sem = {'productSemantics': {'format': 'application/json'}}
+        self.sem = {'payloads': {'default': {'format': 'application/json'}}}
         self.product['product'].pop('dataAccess')
         a = {'name': 'A', 'url': 'https://example.org/a'}
         b = {'name': 'B', 'url': 'https://example.org/b'}
         for sources in ([], {'glossary': a}, [{'url': a['url']}], [{'name': 'A'}],
-                        [{'name': 'A', 'apiURL': a['url']}], [{'name': 'A', 'url': ''}],
+                        [{**a, 'type': 'unknown'}], [{'name': 'A', 'apiURL': a['url']}], [{'name': 'A', 'url': ''}],
                         [a, {**b, 'name': 'A'}], [a, {**b, 'id': 'A'}],
                         [{**a, 'id': 'glossary'}, {**b, 'id': 'glossary'}]):
             with self.subTest(sources=sources):
@@ -91,7 +136,8 @@ class SemanticsTests(unittest.TestCase):
                 self.assertTrue(self.check()[0])
 
     def test_unknown_source_missing_artifact_and_target(self):
-        self.sem['productSemantics']['sources'] = ['unknown']
+        self.sem['payloads']['default'] = yaml.safe_load((self.sem_path.parent / 'account-profile.yaml').read_text())
+        self.sem['payloads']['default']['sources'] = ['unknown']
         self.sem['payloads']['transactions']['$ref'] = 'missing.ttl'
         self.product['product']['dataAccess']['default']['semantics']['bindings'][0]['semantics']['$ref'] = '#/product/semantics/payloads/missing'
         errors, _ = self.check()
@@ -99,27 +145,30 @@ class SemanticsTests(unittest.TestCase):
             self.assertTrue(any(phrase in e for e in errors), errors)
 
     def test_spec_is_optional_and_content_not_checked(self):
-        self.sem['productSemantics'].pop('spec')
+        self.sem['payloads']['default'] = yaml.safe_load((self.sem_path.parent / 'account-profile.yaml').read_text())
+        self.sem['payloads']['default'].pop('spec')
         errors, unchecked = self.check()
         self.assertEqual(errors, [])
         self.assertTrue(any('semantic content not provided' in x for x in unchecked))
 
     def test_turtle_and_unsupported_format(self):
-        self.sem['productSemantics']['spec'] = 'this is not Turtle ;'
+        self.sem['payloads']['default'] = yaml.safe_load((self.sem_path.parent / 'account-profile.yaml').read_text())
+        self.sem['payloads']['default']['spec'] = 'this is not Turtle ;'
         self.assertTrue(any('invalid Turtle' in e for e in self.check()[0]))
-        self.sem['productSemantics']['format'] = 'application/json'
+        self.sem['payloads']['default']['format'] = 'application/json'
         errors, unchecked = self.check()
         self.assertEqual(errors, [])
         self.assertTrue(any('content parsing not performed' in x for x in unchecked))
 
     def test_format_options_are_enforced(self):
+        self.sem['payloads']['default'] = yaml.safe_load((self.sem_path.parent / 'account-profile.yaml').read_text())
         for media_type in ('text/turtle', 'application/rdf+xml', 'application/ld+json',
                            'application/n-triples', 'application/trig', 'application/n-quads',
                            'application/json', 'application/yaml'):
             with self.subTest(media_type=media_type):
-                self.sem['productSemantics']['format'] = media_type
+                self.sem['payloads']['default']['format'] = media_type
                 self.assertEqual(self.check()[0], [])
-        self.sem['productSemantics']['format'] = 'application/example'
+        self.sem['payloads']['default']['format'] = 'application/example'
         self.assertTrue(self.check()[0])
 
     def test_direct_turtle_reference_and_malformed_turtle(self):
@@ -196,8 +245,6 @@ class SemanticsTests(unittest.TestCase):
         self.assertTrue(self.check()[0])
         del wrapper['assessment']['report']
         wrapper['artifact']['assessment'] = {}
-        self.assertTrue(self.check()[0])
-        self.sem['productSemantics']['assessment'] = {}
         self.assertTrue(self.check()[0])
 
     def test_assessment_external_wrapper_resolves_relative_artifact(self):

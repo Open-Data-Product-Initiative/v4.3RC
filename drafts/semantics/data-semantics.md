@@ -1,107 +1,68 @@
 # Data Semantics
 
-`product.semantics` is optional. An inline object must contain `productSemantics`, `payloads`, or both.
-
-| Field of `product.semantics` | What it describes |
-|---|---|
-| `productSemantics` | The meaning of the product as a whole. Supply a semantic document inline or by reference. |
-| `payloads` | The meaning of the data the product delivers. Define a named profile for each payload you describe. |
-| `sources` | Optional list of one or more source services shared by these descriptions. Each entry requires `name` and `url`. |
-| `$ref` | Replaces the whole object with a reference. Supply only `$ref`. The resolved object follows the same requirements. |
-
-## Product semantics
-
-`product.semantics.productSemantics` describes the product independently of its interfaces. For example, a publisher can identify the business concept represented by an accounts product before defining any of its payloads.
-
-> The accounts product identifies customer accounts as its subject.
-
-```yaml
-product:
-  semantics:
-    sources:
-      - name: Enterprise glossary
-        url: https://example.org/glossary
-    productSemantics:
-      format: text/turtle
-      sources: [Enterprise glossary]
-      spec: |
-        @prefix ex: <https://example.org/> .
-        @prefix dct: <http://purl.org/dc/terms/> .
-        ex:Accounts a ex:DataProduct .
-        ex:Accounts dct:subject ex:CustomerAccount .
-```
+Use the optional `product.semantics` object to describe fields in the records or messages a consumer receives. When present, it requires a `payloads.default` profile, inline or in the referenced semantics file. [Product JSON Schema](schema/odps.json)
 
 ## Payload semantics
 
-`product.semantics.payloads` describes the records or messages delivered to consumers. For example, a weather payload can associate its `wind` field with a vocabulary concept.
-
-| Entry under `payloads` | Requirement and use |
-|---|---|
-| `default` | Required when `payloads` is present, including when the collection is loaded as part of an external semantics object. |
-| Additional profile name | Optional. Use a name such as `transactions` for a payload with a distinct meaning. An interface can select this name through its [Data Access binding](#data-access-bindings). |
-
-Each profile can hold a semantic document directly, reference one with `$ref`, or identify the document under `artifact` when attaching [assessment evidence](#payload-semantics-assessment).
-
-> A generated payload profile proposes a concept for one observed field. The JSON structure belongs to the producer.
+This profile identifies the meaning of `accountId` in the default response. Add a named profile when another payload needs a different description. [Data Access bindings](#data-access-bindings)
 
 ```yaml
 product:
   semantics:
     payloads:
       default:
-        format: application/json
+        format: application/ld+json
         spec: |
-          {"mappings": [{"structural_path": "/wind",
-            "concept_uri": "urn:example:wind", "decision": "proposed"}]}
+          {"@context":{"accountId":"https://example.org/glossary/account-id"}}
 ```
 
-## Semantic document fields
-
-Use these fields for an inline product or payload description.
-
-| Field | Type | Requirement and use |
-|---|---|---|
-| `format` | Media type | Required for an inline document. Use one of the eight media types below. [Media type registration](https://www.rfc-editor.org/rfc/rfc6838.html) |
-| `spec` | String | Optional. Complete document as text, including for JSON and YAML. Omit it to supply metadata alone. The document’s model or vocabulary defines the meaning of its content. |
-| `version` | String | Optional. Identifies the version of this semantic document. The producer chooses the versioning scheme. |
-| `description` | String | Optional. Human-readable summary of the document. |
-| `sources` | Array of strings | Optional. Supply one or more distinct source references from `product.semantics.sources`. A source identifies supporting evidence. |
-| `$ref` | URI-reference | Alternative to an inline document. Supply only `$ref` to identify a semantic document or a complete ODPS profile of the corresponding kind. Reference an ODPS profile to carry its format and source metadata. |
-
-String fields and URI-references in these tables must be nonempty. The schema sets no maximum length.
-
-### Semantic document formats
-
-| Media type for `format` | Format | Typical extension |
-|---|---|---|
-| `text/turtle` | [Turtle](https://www.w3.org/TR/turtle/), RDF graph | `.ttl` |
-| `application/rdf+xml` | [RDF/XML](https://www.w3.org/TR/rdf-syntax-grammar/), RDF graph | `.rdf`, `.owl` |
-| `application/ld+json` | [JSON-LD](https://www.w3.org/TR/json-ld11/), linked data in JSON | `.jsonld` |
-| `application/n-triples` | [N-Triples](https://www.w3.org/TR/n-triples/), line-oriented RDF graph | `.nt` |
-| `application/trig` | [TriG](https://www.w3.org/TR/trig/), RDF dataset | `.trig` |
-| `application/n-quads` | [N-Quads](https://www.w3.org/TR/n-quads/), line-oriented RDF dataset | `.nq` |
-| `application/json` | [JSON](https://www.rfc-editor.org/rfc/rfc8259.html), producer-defined model | `.json` |
-| `application/yaml` | [YAML](https://www.rfc-editor.org/rfc/rfc9512.html), producer-defined model | `.yaml`, `.yml` |
-
-## Shared vocabulary sources
-
-List each system once. A product or payload document can refer to it by name. If the system declares an `id`, use that value for references. Each reference must identify exactly one system.
-
-| Field in `sources[]` | Type | Requirement and use |
-|---|---|---|
-| `name` | String | Required. System name, for example `Enterprise glossary`. |
-| `url` | URI-reference | Required. Human-readable location of the service or repository. |
-| `id` | String | Optional. Stable reference for a system whose name may change. |
-| `type` | String | Optional. Describes the role of the source system. For example, `vocabulary-service` supplies term lookups and `semantic-repository` stores semantic documents. Publishers choose the label. ODPS defines no fixed list. |
-| `apiURL` | URI-reference | Optional. Machine-readable endpoint. Omit credentials from service metadata. |
-| `description` | String | Optional. Explains the service’s role. Listing a service makes no claim about vocabulary approval or conformance. |
-
-## Reference resolution and validation
-
-| When | Consumer behavior |
+| Field of `product.semantics` | Requirement |
 |---|---|
-| Resolving a reference | Resolve a relative URI against the document containing it. Preserve each loaded document’s base URI and detect cycles. ODPS object fragments use JSON Pointer. [URI references](https://www.rfc-editor.org/rfc/rfc3986.html) · [JSON Pointer](https://www.rfc-editor.org/rfc/rfc6901.html) |
-| Loading an external profile | Resolve its source references against the effective semantics object. [External profile example](semantics-examples/product.yaml) |
-| Checking a product | Structural validation can run offline. Report malformed references, missing local files, unknown source references and invalid inline formats as errors when checked. Report unreachable remote resources as unresolved and unsupported content checks as unevaluated. |
-| Interpreting a result | Syntax validation checks structure. Semantic correctness, approval and standards conformance require separate evidence. The existing `product.details.<language>.standards` field retains its meaning. |
-| Packaging a product | Include local profiles and documents. Preserve or consistently rewrite their relative paths and identify unresolved external dependencies. |
+| `payloads` | Required. Include `default`. Each profile holds a semantic document, a standalone `$ref`, or an `artifact` with optional [assessment and report](#payload-semantics-assessment). |
+| `sources` | Optional, nonempty list of source systems. Each requires `name` and `url`. |
+| `generatedAt` | Optional RFC 3339 date-time of generation or the most recent generated update. |
+| `$ref` | Replaces the entire object. The resolved object follows the same rules. |
+
+### Semantic document fields
+
+| Field | Requirement |
+|---|---|
+| `format` | Required inline. Use one of the eight [annotation formats](#payload-annotation-formats). |
+| `spec` | Optional. The document as a nonempty string, including for JSON and YAML. Omit for metadata alone. |
+| `version`, `description` | Optional nonempty strings identifying the document version and describing its content. |
+| `sources` | Optional, nonempty list of distinct source references. Each must resolve to one declared source by its `id` if supplied, otherwise by its `name`. |
+| `$ref` | Alternative to an inline document. Reference a semantic document or a complete profile of the corresponding kind. |
+
+For a referenced ODPS file, validate its contents with the [semantics collection schema](schema/semantics.json) or [single payload profile schema](schema/payload-profile.json).
+
+### Payload annotation formats
+
+Use the media type that matches the annotation file or inline `spec`. The links below validate the **Open Semantics SDK mapping model**. For an annotation written in another model, use that model’s schema or shapes. [Validation examples](https://github.com/Open-Data-Product-Initiative/odps-knowledge-base/blob/e8cd0e92e4e3389fd7b78b39375e66bb851f3905/faq/semantics.md#validate-the-annotation-in-any-of-the-eight-formats)
+
+| `format` (allowed value) | Annotation format | SDK mapping schema |
+|---|---|---|
+| `application/json` | JSON | [Mapping document][mapping-schema] · [Compact field list][field-schema] |
+| `application/yaml` | YAML (JSON-compatible data) | [JSON Schema][mapping-schema] |
+| `text/turtle` | Turtle | [SHACL shapes][mapping-shapes] |
+| `application/rdf+xml` | RDF/XML | [SHACL shapes][mapping-shapes] |
+| `application/ld+json` | JSON-LD | [SHACL shapes][mapping-shapes] |
+| `application/n-triples` | N-Triples | [SHACL shapes][mapping-shapes] |
+| `application/trig` | TriG (annotation graph) | [SHACL shapes][mapping-shapes] |
+| `application/n-quads` | N-Quads (annotation graph) | [SHACL shapes][mapping-shapes] |
+
+[field-schema]: https://raw.githubusercontent.com/Open-Data-Product-Initiative/odps-knowledge-base/e8cd0e92e4e3389fd7b78b39375e66bb851f3905/faq/semantics/field-meanings.schema.json
+[mapping-schema]: https://raw.githubusercontent.com/Open-Data-Product-Initiative/open-semantics/v0.1.5/src/open_data_products_semantics/data/semantic-document.schema.json
+[mapping-shapes]: https://raw.githubusercontent.com/Open-Data-Product-Initiative/odps-knowledge-base/e8cd0e92e4e3389fd7b78b39375e66bb851f3905/faq/semantics/sdk-payload-mappings.shacl.ttl
+
+With the Open Data Products SDK and Open Semantics plugin installed, vocabulary lookups use the workspace SQLite database as a cache. Reusing fresh results for recurring fields reduces vocabulary-service requests and can speed up batch processing. [Cache setup and behavior](https://github.com/Open-Data-Product-Initiative/odps-knowledge-base/blob/e8cd0e92e4e3389fd7b78b39375e66bb851f3905/faq/semantics.md#process-repeated-lookups-with-the-open-semantics-plugin)
+
+### Shared vocabulary sources
+
+| Field in `sources[]` | Requirement |
+|---|---|
+| `name`, `url` | Required. A nonempty system name and a nonempty URI-reference to the service or repository. |
+| `id` | Optional stable identifier used in document source lists. |
+| `type` | Optional source role. Use `vocabulary-service` for term lookup or `semantic-repository` for storing semantic documents. |
+| `apiURL`, `description` | Optional machine endpoint (URI-reference) and human-readable description. |
+
+A `$ref` must stand alone. Resolve each relative reference against its containing document, interpret object fragments as JSON Pointers and detect cycles. Resolve source names against the effective semantics object. Report missing local targets as errors when checked, unreachable remote targets as unresolved and unsupported content checks as unevaluated. [Worked examples in the ODPS Knowledge Base](https://github.com/Open-Data-Product-Initiative/odps-knowledge-base/blob/e8cd0e92e4e3389fd7b78b39375e66bb851f3905/faq/semantics.md)

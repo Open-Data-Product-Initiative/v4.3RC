@@ -1,0 +1,13 @@
+{
+  "product": {
+    "semantics": {
+      "generatedAt": "2026-12-22T00:00:00Z",
+      "payloads": {
+        "default": {
+          "format": "application/json",
+          "spec": "{\n  \"format_version\": \"1.0\",\n  \"kind\": \"payload_semantic_mappings\",\n  \"scope\": \"observed_sample_only\",\n  \"path_notation\": \"JSON Pointer with array indices replaced by *; object-key * escaped as ~2\",\n  \"service\": \"https://example.org\",\n  \"generated_at\": \"2026-12-22T00:00:00Z\",\n  \"confidenceMethod\": \"normalized-levenshtein\",\n  \"mappings\": [\n    {\n      \"structural_path\": \"/wind\",\n      \"observed_pointer\": \"/wind\",\n      \"concept_uri\": \"urn:example:wind\",\n      \"confidence\": 100,\n      \"decision\": \"proposed\",\n      \"selection\": \"automatic\",\n      \"discovery\": [\n        {\n          \"method\": \"direct_exact\"\n        }\n      ]\n    }\n  ],\n  \"unresolved_paths\": []\n}\n"
+        }
+      }
+    }
+  }
+}
