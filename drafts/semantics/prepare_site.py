@@ -15,6 +15,7 @@ text = text[:intro_start] + introduction + text[intro_end:]
 text = text.replace('title: Open Data Product Specification 4.2 | Linux Foundation', 'title: Open Data Product Specification v4.3 RC | Linux Foundation')
 text = text.replace('  - dataaccess\n', '  - dataaccess\n  - semantics\n', 1)
 text = text.replace('  - migration\n', '  - migration43\n', 1)
+text = text.replace('  - terms\n', '  - terms\n  - assessment-methods\n', 1)
 text = text.replace('content: ODPS 4.2 is the final specification for interoperable, machine-readable data product metadata.', 'content: ODPS v4.3 RC adds Data Semantics and extends Contract profiles.')
 text = text.replace('## Version 4.2\n\n> **Final release.** ODPS 4.2 defines the stable schemas, examples, migration guidance, and conformance fixtures for this version of the specification.', '## v4.3 RC\n\n> **Release candidate.** ODPS v4.3 RC adds Data Semantics and extends Contract profiles. [View the released 4.2 specification](https://opendataproducts.org/v4.2/).')
 text = text.replace('https://opendataproducts.org/v4.2/schema/odps.yaml', 'schema/odps.yaml').replace('https://opendataproducts.org/v4.2/schema/odps.json', 'schema/odps.json')
@@ -31,13 +32,16 @@ text = text.replace('https://opendataproducts.org/v4.2/<%= image_path("odps-4.2-
 layout.write_text(text, encoding='utf-8')
 semantics = (DRAFT / 'data-semantics.md').read_text(encoding='utf-8')
 (SOURCE / 'includes/_semantics.md').write_text(semantics, encoding='utf-8')
+shutil.copyfile(DRAFT / 'assessment-methods.md', SOURCE / 'includes/_assessment-methods.md')
 contracts = (DRAFT / 'contracts.md').read_text(encoding='utf-8')
 contracts = contracts.replace('(examples/', '(semantics-examples/')
 (SOURCE / 'includes/_datacontract.md').write_text(contracts, encoding='utf-8')
 shutil.copyfile(DRAFT / 'migration-4.2-to-4.3.md', SOURCE / 'includes/_migration43.md')
 access = SOURCE / 'includes/_dataaccess.md'
 access_text = access.read_text(encoding='utf-8').replace('Data Contract profile', 'Contract profile').replace('Data Contract object', 'Contract object')
-access.write_text(access_text, encoding='utf-8')
+binding_row = '| **semantics** | object | profile reference or bindings | Optional. Selects the semantic description of the payload delivered by this interface. [Data Access bindings](#data-access-bindings) |'
+bindings = (DRAFT / 'access-semantics.md').read_text(encoding='utf-8')
+access.write_text(access_text.rstrip() + '\n' + binding_row + '\n\n' + bindings, encoding='utf-8')
 for name in ('odps.json', 'odps.yaml', 'assessment-report.json'):
     shutil.copyfile(DRAFT / 'schema' / name, SOURCE / 'schema' / name)
 shutil.copytree(DRAFT / 'examples', SOURCE / 'semantics-examples', dirs_exist_ok=True)
