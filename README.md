@@ -14,7 +14,7 @@ It is designed for **both open and commercial data products**, supporting intero
 
 ## ODPS v4.3 RC
 
-The release candidate adds Data Semantics and extends Contract profiles. See the [specification](https://opendataproducts.org/v4.3/) and the [4.2 to 4.3 migration guide](drafts/semantics/migration-4.2-to-4.3.md).
+The release candidate adds Data Semantics and extends Contract profiles. See the [specification](https://opendataproducts.org/v4.3RC/) and the [4.2 to 4.3 migration guide](drafts/semantics/migration-4.2-to-4.3.md).
 
 ## ODPS 4.2 — Reusable Data Contract Profiles
 

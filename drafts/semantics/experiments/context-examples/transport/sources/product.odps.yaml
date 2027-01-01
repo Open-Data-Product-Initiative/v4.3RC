@@ -1,4 +1,4 @@
-schema: https://opendataproducts.org/semantics/schema/odps.yaml
+schema: https://opendataproducts.org/v4.3RC/schema/odps.yaml
 version: '4.3'
 product:
   details:
