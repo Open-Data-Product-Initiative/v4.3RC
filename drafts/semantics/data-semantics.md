@@ -16,22 +16,25 @@ product:
           {"@context":{"accountId":"https://example.org/glossary/account-id"}}
 ```
 
-| Field of `product.semantics` | Requirement |
-|---|---|
-| `payloads` | Required. Include `default`. Each profile holds a semantic document, a standalone `$ref`, or an `artifact` with optional [assessment and report](#payload-semantics-assessment). |
-| `sources` | Optional, nonempty list of source systems. Each requires `name` and `url`. |
-| `generatedAt` | Optional RFC 3339 date-time of generation or the most recent generated update. |
-| `$ref` | Replaces the entire object. The resolved object follows the same rules. |
+| <div style="width:150px">Element name</div> | Type | Options | Description |
+|---|---|---|---|
+| **semantics** | object | Inline collection or standalone `$ref` | Optional. Describes the payloads delivered by the product. |
+| **payloads** | object | Named profiles | Required inline. Define the payload descriptions here. |
+| **payloads.default** | object | Document, reference, or assessed profile | Required in `payloads`. Describes the default payload. Add named profiles for other payloads. [Assessment and report](#payload-semantics-assessment) |
+| **sources** | array of objects | One or more distinct entries | Optional. Lists the [source systems](#shared-vocabulary-sources) used by the payload descriptions. |
+| **generatedAt** | string | RFC 3339 date-time | Optional. Records when the semantics collection was generated or last regenerated. |
+| **$ref** | string | Nonempty URI-reference | Required for an external collection. Supply it alone. The referenced collection must contain `payloads.default`. |
 
 ### Semantic document fields
 
-| Field | Requirement |
-|---|---|
-| `format` | Required inline. Use one of the eight [annotation formats](#payload-annotation-formats). |
-| `spec` | Optional. The document as a nonempty string, including for JSON and YAML. Omit for metadata alone. |
-| `version`, `description` | Optional nonempty strings identifying the document version and describing its content. |
-| `sources` | Optional, nonempty list of distinct source references. Each must resolve to one declared source by its `id` if supplied, otherwise by its `name`. |
-| `$ref` | Alternative to an inline document. Reference a semantic document or a complete profile of the corresponding kind. |
+| <div style="width:150px">Element name</div> | Type | Options | Description |
+|---|---|---|---|
+| **format** | string | [Eight media types](#payload-annotation-formats) | Required inline. Identifies the serialization of the annotation. |
+| **spec** | string | Nonempty text | Optional. Contains the annotation itself. Encode JSON and YAML annotations as text. Omit for metadata alone. |
+| **version** | string | Nonempty text | Optional. Identifies the version of this annotation. |
+| **description** | string | Nonempty text | Optional. Summarizes what the annotation describes. |
+| **sources** | array of strings | One or more distinct references | Optional. Each entry identifies a declared source by its `id` when supplied, otherwise by its `name`. |
+| **$ref** | string | Nonempty URI-reference | Required in the reference form. Supply it alone to point to an annotation file or a complete payload profile. |
 
 For a referenced ODPS file, validate its contents with the [semantics collection schema](schema/semantics.json) or [single payload profile schema](schema/payload-profile.json).
 
@@ -58,11 +61,13 @@ With the Open Data Products SDK and Open Semantics plugin installed, vocabulary 
 
 ### Shared vocabulary sources
 
-| Field in `sources[]` | Requirement |
-|---|---|
-| `name`, `url` | Required. A nonempty system name and a nonempty URI-reference to the service or repository. |
-| `id` | Optional stable identifier used in document source lists. |
-| `type` | Optional source role. Use `vocabulary-service` for term lookup or `semantic-repository` for storing semantic documents. |
-| `apiURL`, `description` | Optional machine endpoint (URI-reference) and human-readable description. |
+| <div style="width:150px">Element name</div> | Type | Options | Description |
+|---|---|---|---|
+| **name** | string | Nonempty text | Required. Names the source system, for example `Enterprise glossary`. |
+| **url** | string | Nonempty URI-reference | Required. Identifies the location of the service or repository. |
+| **id** | string | Nonempty text | Optional. Supplies a stable identifier for use in a document’s source list. |
+| **type** | string | `vocabulary-service`, `semantic-repository` | Optional. Identifies a term lookup service or a repository of semantic documents. |
+| **apiURL** | string | Nonempty URI-reference | Optional. Identifies the endpoint for programmatic access. |
+| **description** | string | Nonempty text | Optional. Describes the source system. |
 
 A `$ref` must stand alone. Resolve each relative reference against its containing document, interpret object fragments as JSON Pointers and detect cycles. Resolve source names against the effective semantics object. Report missing local targets as errors when checked, unreachable remote targets as unresolved and unsupported content checks as unevaluated. [Worked examples in the ODPS Knowledge Base](https://github.com/Open-Data-Product-Initiative/odps-knowledge-base/blob/e8cd0e92e4e3389fd7b78b39375e66bb851f3905/faq/semantics.md)

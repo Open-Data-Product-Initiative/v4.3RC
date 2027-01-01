@@ -18,22 +18,28 @@ product:
           $ref: ./assessment-report.json
 ```
 
-| Field on a wrapped payload profile | Requirement |
-|---|---|
-| `artifact` | Required. Inline semantic document or standalone reference. |
-| `artifactVersion` | Optional nonempty string. Must match the inline artifact's `version` when both are supplied. |
-| `confidenceMethod` | Optional [matching method](#candidate-matching-methods) used to score labels in the artifact. |
-| `assessment` | Optional summary for this artifact and scope. All fields below are optional in the product. |
-| `report` | Optional standalone `$ref` to detailed evidence. |
+| <div style="width:150px">Element name</div> | Type | Options | Description |
+|---|---|---|---|
+| **artifact** | object | Semantic document or standalone `$ref` | Required. Identifies the annotation being assessed. |
+| **artifactVersion** | string | Nonempty text | Optional. Identifies the annotation version. Must match the inline artifact’s `version` when both are supplied. |
+| **confidenceMethod** | string | [Matching method enum](#candidate-matching-methods) | Optional. Identifies the method used to score labels in the artifact. |
+| **assessment** | object | Assessment fields below | Optional. Summarizes results for this artifact and scope. |
+| **report** | object | Standalone `$ref` | Optional. Links to detailed assessment evidence. |
 
-| Field in `assessment` | Allowed value and meaning |
-|---|---|
-| `method` | [Candidate matching method](#candidate-matching-methods) selected for the run. |
-| `assessedAt`, `summary` | RFC 3339 date-time and nonempty text describing scope, findings or limitations. |
-| `coverage` | Integer 0–100. Share of assessed fields described or mapped under the stated coverage calculation. |
-| `overallScore`, `mappingConfidence` | Integers 0–100. Overall assessment and estimated confidence in mappings, respectively. Document how each supplied score was calculated. |
-| `semanticCompleteness`, `consistency`, `traceability` | Integers 0–100. Measure information needed for use, agreement among descriptions, and availability of supporting evidence, respectively. |
-| `structuralValidity` | `valid`, `invalid`, or `notEvaluated`. |
+### Assessment summary fields
+
+| <div style="width:150px">Element name</div> | Type | Options | Description |
+|---|---|---|---|
+| **method** | string | [Matching method enum](#candidate-matching-methods) | Optional. Records the candidate matching mode selected for the run. |
+| **assessedAt** | string | RFC 3339 date-time | Optional. Records when the assessment took place. |
+| **summary** | string | Nonempty text | Optional. Describes the scope, findings or limitations. |
+| **coverage** | integer | 0–100 | Optional. Measures the share of assessed fields described or mapped under the stated coverage calculation. |
+| **overallScore** | integer | 0–100 | Optional. Summarizes the assessment across its stated scope. Document the calculation in the report. |
+| **mappingConfidence** | integer | 0–100 | Optional. Estimates confidence in the assessed mappings. Document the estimation method in the report. |
+| **semanticCompleteness** | integer | 0–100 | Optional. Measures how fully the annotations describe information needed for use, such as measurement units. |
+| **consistency** | integer | 0–100 | Optional. Measures agreement among the assessed descriptions and sources. |
+| **traceability** | integer | 0–100 | Optional. Measures the availability of supporting evidence or provenance. |
+| **structuralValidity** | string | `valid`, `invalid`, `notEvaluated` | Optional. Records the result of a structural check or that the check was skipped. |
 
 Omit unavailable scores. Zero records a measured result.
 
