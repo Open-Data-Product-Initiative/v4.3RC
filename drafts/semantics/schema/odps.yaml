@@ -1148,10 +1148,10 @@ $defs:
     minProperties: 1
     additionalProperties: false
     description: Allows multilingual text fields where keys are ISO 639-1 language codes.
-  SemanticReference: &id004
+  SemanticReference: &id005
     type: object
     properties:
-      $ref: &id003
+      $ref: &id004
         type: string
         format: uri-reference
         minLength: 1
@@ -1208,7 +1208,7 @@ $defs:
         - invalid
         - notEvaluated
       summary: *id001
-      method:
+      method: &id003
         type: string
         enum:
         - exact
@@ -1234,12 +1234,16 @@ $defs:
           $ref: '#/$defs/SemanticAssessment'
         report:
           $ref: '#/$defs/SemanticReference'
+        confidenceMethod: *id003
       required:
       - artifact
       additionalProperties: false
   SemanticObject:
     type: object
     properties:
+      generatedAt:
+        type: string
+        format: date-time
       sources:
         type: array
         minItems: 1
@@ -1251,20 +1255,17 @@ $defs:
             id: *id001
             type:
               type: string
-              minLength: 1
-              description: Publisher-defined category describing the role of the source system.
-              examples:
+              description: Role of the source system.
+              enum:
               - vocabulary-service
               - semantic-repository
-            url: *id003
-            apiURL: *id003
+            url: *id004
+            apiURL: *id004
             description: *id001
           required:
           - name
           - url
           additionalProperties: false
-      productSemantics:
-        $ref: '#/$defs/SemanticProfile'
       payloads:
         type: object
         properties:
@@ -1275,18 +1276,14 @@ $defs:
         additionalProperties:
           $ref: '#/$defs/PayloadSemanticProfile'
         minProperties: 1
-    required: []
+    required:
+    - payloads
     additionalProperties: false
-    anyOf:
-    - required:
-      - productSemantics
-    - required:
-      - payloads
   Semantics:
     oneOf:
     - $ref: '#/$defs/SemanticObject'
     - $ref: '#/$defs/SemanticReference'
-  SemanticAccessReference: *id004
+  SemanticAccessReference: *id005
   SemanticAccessBinding:
     oneOf:
     - $ref: '#/$defs/SemanticAccessReference'

@@ -43,6 +43,10 @@ class AssessmentReportTests(unittest.TestCase):
                 self.report['assessment']['method'] = method
                 self.assertEqual(payload.is_valid({'method': method}), method in methods)
                 self.assertEqual(report.is_valid(self.report), method in methods)
+                with_confidence = copy.deepcopy(self.report)
+                with_confidence['assessment']['method'] = 'exact'
+                with_confidence['confidenceMethod'] = method
+                self.assertEqual(report.is_valid(with_confidence), method in methods)
         self.assertTrue(payload.is_valid({}))
         del self.report['assessment']['method']
         self.assertFalse(report.is_valid(self.report))

@@ -2,12 +2,6 @@ sources:
   - name: Enterprise glossary
     type: vocabulary-service
     url: https://example.org/glossary
-productSemantics:
-  format: text/turtle
-  sources: [Enterprise glossary]
-  spec: |
-    @prefix ex: <https://example.org/> .
-    ex:Accounts a ex:DataProduct .
 payloads:
   default:
     $ref: ./account-profile.yaml

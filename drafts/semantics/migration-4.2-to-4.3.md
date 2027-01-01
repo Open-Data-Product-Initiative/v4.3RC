@@ -37,6 +37,10 @@ contract:
 
 ### Updating an earlier 4.3 Semantics draft
 
+Earlier drafts allowed `productSemantics`. Remove that field from inline and external semantics objects. Keep product-wide descriptions in the product metadata or its linked documentation. Move a description to `payloads.default` only if it describes the delivered payload. Omit `semantics` when there is no payload description.
+
 Convert each named entry in `product.semantics.sources` to a list item. Include its `name` and `url`, adding the service URL if the earlier entry omitted it. Update document source references to use the service name, or set the optional `id` to the former map key to preserve existing references.
+
+If supplied, `sources[].type` must be `vocabulary-service` or `semantic-repository`. Omit it if the source has another role. The optional `confidenceMethod` on a payload wrapper or RC report uses the same five matching modes as `assessment.method`.
 
 For `assessment.method`, use the configured candidate matching mode. In an older SDK report the top-level `confidenceMethod` records that mode. A coverage URI alone cannot identify it. If the mode is unknown, omit the optional field in the product and recover the run configuration before migrating a detailed report, where the field is required. Keep the coverage calculation identifier in `metrics.<metric>.method`.

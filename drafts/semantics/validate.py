@@ -82,7 +82,7 @@ def check(path):
                 target_doc = document if target == base else load(target)
                 value = pointer(target_doc, unquote(parsed.fragment))
                 if allow_artifact and parsed.path and target.suffix.lower() in ('.yaml', '.yml', '.json'):
-                    is_profile = isinstance(value, dict) and (set(value) == {'$ref'} or ('format' in value and set(value) <= {'format', 'spec', 'version', 'description', 'sources'}) or ('artifact' in value and set(value) <= {'artifact', 'artifactVersion', 'assessment'}))
+                    is_profile = isinstance(value, dict) and (set(value) == {'$ref'} or ('format' in value and set(value) <= {'format', 'spec', 'version', 'description', 'sources'}) or ('artifact' in value and set(value) <= {'artifact', 'artifactVersion', 'assessment', 'report', 'confidenceMethod'}))
                     if not is_profile:
                         unchecked.append(f'cannot determine whether {ref} is a semantic document or ODPS profile; content not checked')
                         return None, target, target_doc
@@ -107,7 +107,7 @@ def check(path):
     sources = {entry.get('id', entry['name']) for entry in entries}
     if len(sources) != len(entries):
         errors.append('duplicate semantic source reference')
-    profiles = sem.get('payloads', {})
+    profiles = sem['payloads']
     def parse_content(content, fmt, label):
         if fmt != "text/turtle":
             unchecked.append(f"{label}: content parsing not performed ({fmt})")
@@ -152,8 +152,6 @@ def check(path):
             parse_content(value['spec'], value['format'], label)
         else:
             unchecked.append(f'{label}: semantic content not provided')
-    if 'productSemantics' in sem:
-        document(sem['productSemantics'], sem_base, sem_doc, 'product semantics')
     for name, value in profiles.items():
         document(value, sem_base, sem_doc, f'payload {name}', payload=True)
     access = product.get('dataAccess', {})
