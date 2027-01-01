@@ -51,7 +51,7 @@ product:
 
 | <div style="width:150px">Element name</div> | Type | Options | Description |
 |---|---|---|---|
-| **format** | string | [Eight media types](#payload-annotation-formats) | Required inline. Identifies the serialization of the annotation. |
+| **format** | string | `application/json`, `application/yaml`, `text/turtle`, `application/rdf+xml`, `application/ld+json`, `application/n-triples`, `application/trig`, `application/n-quads` | Required inline. Identifies the serialization of the annotation. [Schemas by format](#payload-annotation-formats) |
 | **spec** | string | Nonempty text | Optional. Contains the annotation itself. Encode JSON and YAML annotations as text. Omit for metadata alone. |
 | **version** | string | Nonempty text | Optional. Identifies the version of this annotation. |
 | **description** | string | Nonempty text | Optional. Summarizes what the annotation describes. |
