@@ -22,7 +22,7 @@ product:
 |---|---|---|---|
 | **artifact** | object | Semantic document or standalone `$ref` | Required. Identifies the annotation being assessed. |
 | **artifactVersion** | string | Nonempty text | Optional. Identifies the annotation version. Must match the inline artifact’s `version` when both are supplied. |
-| **confidenceMethod** | string | [Matching method enum](#candidate-matching-methods) | Optional. Identifies the method used to score labels in the artifact. |
+| **confidenceMethod** | string | `exact`, `normalized-levenshtein`, `jaro-winkler`, `jaccard`, `mixed` | Optional. Identifies the method used to score labels in the artifact. |
 | **assessment** | object | Assessment fields below | Optional. Summarizes results for this artifact and scope. |
 | **report** | object | Standalone `$ref` | Optional. Links to detailed assessment evidence. |
 
@@ -30,7 +30,7 @@ product:
 
 | <div style="width:150px">Element name</div> | Type | Options | Description |
 |---|---|---|---|
-| **method** | string | [Matching method enum](#candidate-matching-methods) | Optional. Records the candidate matching mode selected for the run. |
+| **method** | string | `exact`, `normalized-levenshtein`, `jaro-winkler`, `jaccard`, `mixed` | Optional. Records the candidate matching mode selected for the run. [Method guidance](#candidate-matching-methods) |
 | **assessedAt** | string | RFC 3339 date-time | Optional. Records when the assessment took place. |
 | **summary** | string | Nonempty text | Optional. Describes the scope, findings or limitations. |
 | **coverage** | integer | 0–100 | Optional. Measures the share of assessed fields described or mapped under the stated coverage calculation. |

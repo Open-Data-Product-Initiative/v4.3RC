@@ -33,6 +33,16 @@ class AssessmentReportTests(unittest.TestCase):
         self.assertEqual((EXAMPLE.parent / self.report['profileSchema']).resolve(), SCHEMA.resolve())
         self.assertTrue((EXAMPLE.parent / self.report['artifact']['reference']).is_file())
 
+    def test_method_options_are_listed_in_each_attribute_row(self):
+        rows = (HERE / 'assessment-methods.md').read_text().splitlines()
+        methods = self.schema['$defs']['matchingMethod']['enum']
+        for attribute in ('method', 'confidenceMethod'):
+            with self.subTest(attribute=attribute):
+                row, = [line for line in rows if line.startswith(f'| **{attribute}** |')]
+                options = row.split('|')[3]
+                self.assertCountEqual([value.strip() for value in options.split(',')],
+                                      [f'`{method}`' for method in methods])
+
     def test_matching_methods_in_product_and_report(self):
         product_schema = json.loads((HERE / 'schema/odps.json').read_text())
         payload = Draft202012Validator(product_schema['$defs']['SemanticAssessment'])
