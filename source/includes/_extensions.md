@@ -11,9 +11,8 @@ We encourage you to let us know of useful extensions so that we can consider tho
 ```yml
 
 product:
-  name: Pets of the year
-  productID: 123456are
-  description: ''
+  details:
+    en: {name: Pets of the year, productID: pets, visibility: private, status: draft, type: dataset}
   x-internal-id: foobar123
 
 ```

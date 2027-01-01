@@ -17,7 +17,7 @@ product:
       productID: inline-contract-example
       valueProposition: Shows inline contract content in a reusable profile.
       description: Focused ODPS 4.3 inline Data Contract example.
-      visibility: internal
+      visibility: organisation
       status: draft
       type: dataset
       productVersion: 1.0.0

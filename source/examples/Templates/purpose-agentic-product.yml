@@ -85,7 +85,7 @@ product:
         permanent: "{{boolean}}"
         exclusive: "{{boolean}}"
         rights:
-          - "{{string}}"
+          - "{{enum: Reproduction | Display | Distribution | Adaptation | Reselling | Transferring | Sublicensing}}"
       termination:
         noticePeriod: "{{integer}}"
         terminationConditions: "{{string}}"

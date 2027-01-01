@@ -41,9 +41,11 @@ class SemanticsTests(unittest.TestCase):
     def test_schema_representations_match(self):
         self.assertEqual(json.loads((HERE / 'schema/odps.json').read_text()), yaml.safe_load((HERE / 'schema/odps.yaml').read_text()))
 
-    def test_42_product_without_semantics_valid(self):
+    def test_42_product_without_semantics_migrates_by_header(self):
         base = yaml.safe_load((HERE.parents[1] / 'tests/fixtures/schema-conformance/valid-contract-access-target.yml').read_text())
-        self.assertEqual(list(Draft202012Validator(validator.SCHEMA).iter_errors(base)), [])
+        self.assertFalse(Draft202012Validator(validator.SCHEMA).is_valid(base))
+        base.update(version="4.3", schema="https://opendataproducts.org/v4.3RC/schema/odps.yaml")
+        self.assertTrue(Draft202012Validator(validator.SCHEMA).is_valid(base))
         self.product = base
         self.assertEqual(self.check()[0], [])
 
@@ -115,6 +117,17 @@ class SemanticsTests(unittest.TestCase):
                 errors, unchecked = self.check()
                 self.assertEqual(errors, [])
                 self.assertTrue(any('content not checked' in x for x in unchecked))
+
+    def test_external_assessed_profile_with_report_checks_artifact_version(self):
+        profile = self.root / 'examples/semantics/account-profile.yaml'
+        profile.write_text(yaml.safe_dump({
+            'artifact': {'format': 'text/turtle', 'version': '1'},
+            'artifactVersion': '2',
+            'report': {'$ref': '../assessment-report.json'},
+        }))
+        errors, unchecked = self.check()
+        self.assertTrue(any('artifactVersion does not match' in message for message in errors))
+        self.assertTrue(any('report not checked' in message for message in unchecked))
 
     def test_cycle_and_unresolved_remote(self):
         profile = self.root / 'examples/semantics/account-profile.yaml'

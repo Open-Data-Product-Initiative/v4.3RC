@@ -61,11 +61,11 @@ class ContractsDraftTests(unittest.TestCase):
 
     def test_42_profiles_require_version_migration_when_present(self):
         doc = yaml.safe_load((ROOT / 'tests/fixtures/schema-conformance/v4.2-migrated-contract.yml').read_text())
+        doc.update(version='4.3', schema='https://opendataproducts.org/v4.3RC/schema/odps.yaml')
         self.assertFalse(self.validator.is_valid(doc))
         profile = doc['product']['contract']['default']
         profile['version'] = profile.pop('contractVersion')
         profile['url'] = profile.pop('contractURL')
-        doc['version'] = '4.3'
         self.validator.validate(doc)
 
     def test_complete_contract_examples_validate(self):

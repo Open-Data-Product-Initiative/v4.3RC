@@ -14,7 +14,8 @@
             "description": "Current ODPS version identifier. Quote numeric-looking values in YAML so they remain strings.",
             "examples": [
                 "4.3"
-            ]
+            ],
+            "const": "4.3"
         },
         "product": {
             "type": "object",
@@ -29,11 +30,13 @@
                             "properties": {
                                 "name": {
                                     "type": "string",
-                                    "description": "The name of the product."
+                                    "description": "The name of the product.",
+                                    "maxLength": 256
                                 },
                                 "productID": {
                                     "type": "string",
-                                    "description": "Product identifier."
+                                    "description": "Product identifier.",
+                                    "maxLength": 256
                                 },
                                 "governanceProfile": {
                                     "type": "string",
@@ -63,8 +66,7 @@
                                         "invitation",
                                         "organisation",
                                         "dataspace",
-                                        "public",
-                                        "internal"
+                                        "public"
                                     ]
                                 },
                                 "status": {
@@ -161,8 +163,14 @@
                                     "description": "Valid URL of the logo."
                                 },
                                 "outputFileFormats": {
-                                    "type": "array",
-                                    "description": "Output file formats for data product."
+                                    "type": [
+                                        "string",
+                                        "array"
+                                    ],
+                                    "description": "Output file formats for data product.",
+                                    "items": {
+                                        "type": "string"
+                                    }
                                 },
                                 "brandSlogan": {
                                     "type": "string",
@@ -198,7 +206,8 @@
                                 "recommendedDataProducts": {
                                     "type": "array",
                                     "items": {
-                                        "type": "string"
+                                        "type": "string",
+                                        "format": "uri"
                                     }
                                 }
                             },
@@ -210,27 +219,54 @@
                                 "type"
                             ]
                         }
-                    }
+                    },
+                    "minProperties": 1,
+                    "additionalProperties": false
                 },
                 "contract": {
                     "type": "object",
                     "$ref": "#/$defs/ContractProfiles"
                 },
                 "SLA": {
-                    "type": "object",
-                    "$ref": "#/$defs/Sla"
+                    "oneOf": [
+                        {
+                            "$ref": "#/$defs/StandaloneReference"
+                        },
+                        {
+                            "$ref": "#/$defs/Sla"
+                        }
+                    ]
                 },
                 "dataQuality": {
-                    "type": "object",
-                    "$ref": "#/$defs/DataQuality"
+                    "oneOf": [
+                        {
+                            "$ref": "#/$defs/StandaloneReference"
+                        },
+                        {
+                            "$ref": "#/$defs/DataQuality"
+                        }
+                    ]
                 },
                 "pricingPlans": {
                     "type": "object",
                     "$ref": "#/$defs/PricingPlans"
                 },
                 "license": {
-                    "type": "object",
-                    "$ref": "#/$defs/License"
+                    "oneOf": [
+                        {
+                            "$ref": "#/$defs/StandaloneReference"
+                        },
+                        {
+                            "type": "object",
+                            "minProperties": 1,
+                            "additionalProperties": false,
+                            "patternProperties": {
+                                "^[a-z]{2}$": {
+                                    "$ref": "#/$defs/License"
+                                }
+                            }
+                        }
+                    ]
                 },
                 "dataAccess": {
                     "type": "object",
@@ -241,8 +277,14 @@
                     "$ref": "#/$defs/DataHolder"
                 },
                 "paymentGateways": {
-                    "type": "object",
-                    "$ref": "#/$defs/PaymentGateway"
+                    "oneOf": [
+                        {
+                            "$ref": "#/$defs/StandaloneReference"
+                        },
+                        {
+                            "$ref": "#/$defs/PaymentGateway"
+                        }
+                    ]
                 },
                 "productStrategy": {
                     "type": "object",
@@ -251,7 +293,14 @@
                 "semantics": {
                     "$ref": "#/$defs/Semantics"
                 }
-            }
+            },
+            "required": [
+                "details"
+            ],
+            "patternProperties": {
+                "^x-": {}
+            },
+            "additionalProperties": false
         }
     },
     "required": [
@@ -320,22 +369,15 @@
                 },
                 "checksum": {
                     "type": "string",
-                    "pattern": "^[0-9a-fA-F]+$",
+                    "minLength": 1,
+                    "not": {
+                        "pattern": "[^0-9a-fA-F]"
+                    },
                     "description": "Full hexadecimal digest of the build artifact at buildURL."
                 }
             },
             "minProperties": 1,
             "additionalProperties": false,
-            "dependentRequired": {
-                "hashType": [
-                    "checksum",
-                    "buildURL"
-                ],
-                "checksum": [
-                    "hashType",
-                    "buildURL"
-                ]
-            },
             "allOf": [
                 {
                     "if": {
@@ -394,6 +436,27 @@
                                 "minLength": 128,
                                 "maxLength": 128
                             }
+                        }
+                    }
+                },
+                {
+                    "if": {
+                        "not": {
+                            "required": [
+                                "$ref"
+                            ]
+                        }
+                    },
+                    "then": {
+                        "dependentRequired": {
+                            "hashType": [
+                                "checksum",
+                                "buildURL"
+                            ],
+                            "checksum": [
+                                "hashType",
+                                "buildURL"
+                            ]
                         }
                     }
                 }
@@ -460,8 +523,18 @@
                     "type": "object",
                     "description": "defines the dimensions and aimed/intended SLA levels in defined unit.",
                     "additionalProperties": {
-                        "$ref": "#/$defs/SlaDefinition"
-                    }
+                        "oneOf": [
+                            {
+                                "$ref": "#/$defs/StandaloneReference"
+                            },
+                            {
+                                "$ref": "#/$defs/SlaDefinition"
+                            }
+                        ]
+                    },
+                    "required": [
+                        "default"
+                    ]
                 },
                 "executable": {
                     "type": "array",
@@ -470,6 +543,14 @@
                         "$ref": "#/$defs/SlaDefinition"
                     }
                 }
+            },
+            "required": [
+                "declarative"
+            ],
+            "not": {
+                "required": [
+                    "$ref"
+                ]
             }
         },
         "DataQuality": {
@@ -480,8 +561,18 @@
                     "type": "object",
                     "description": "Captures target levels for defined quality dimensions.",
                     "additionalProperties": {
-                        "$ref": "#/$defs/DQDefinition"
-                    }
+                        "oneOf": [
+                            {
+                                "$ref": "#/$defs/StandaloneReference"
+                            },
+                            {
+                                "$ref": "#/$defs/DQDefinition"
+                            }
+                        ]
+                    },
+                    "required": [
+                        "default"
+                    ]
                 },
                 "executable": {
                     "type": "array",
@@ -490,6 +581,14 @@
                         "$ref": "#/$defs/DQDefinition"
                     }
                 }
+            },
+            "required": [
+                "declarative"
+            ],
+            "not": {
+                "required": [
+                    "$ref"
+                ]
             }
         },
         "DataAccess": {
@@ -560,7 +659,22 @@
             "type": "object",
             "description": "Named payment gateway definitions, commonly including default.",
             "additionalProperties": {
-                "$ref": "#/$defs/PaymentGateways"
+                "oneOf": [
+                    {
+                        "$ref": "#/$defs/StandaloneReference"
+                    },
+                    {
+                        "$ref": "#/$defs/PaymentGateways"
+                    }
+                ]
+            },
+            "required": [
+                "default"
+            ],
+            "not": {
+                "required": [
+                    "$ref"
+                ]
             }
         },
         "ProductStrategy": {
@@ -608,14 +722,7 @@
                     "description": "KPIs measured at product level that influence contributesToKPI. Useful for contribution analysis and governance checks.",
                     "items": {
                         "type": "object",
-                        "$ref": "#/$defs/KPI",
-                        "required": [
-                            "id",
-                            "name",
-                            "unit",
-                            "target",
-                            "calculation"
-                        ]
+                        "$ref": "#/$defs/KPI"
                     }
                 },
                 "relatedKPIs": {
@@ -636,7 +743,6 @@
                 }
             },
             "required": [
-                "productKPIs",
                 "contributesToKPI"
             ]
         },
@@ -678,7 +784,11 @@
                     "description": "Name of the monitoring system. Must support SLA-as-code."
                 },
                 "spec": {
-                    "type": "string",
+                    "type": [
+                        "object",
+                        "array",
+                        "string"
+                    ],
                     "description": "Monitoring logic for the defined dimension. Can be inline YAML, plain string, or URL to code file."
                 },
                 "reference": {
@@ -718,9 +828,20 @@
                     "type": "array",
                     "items": {
                         "$ref": "#/$defs/SLADimension"
+                    },
+                    "minItems": 1
+                }
+            },
+            "allOf": [
+                {
+                    "not": {
+                        "required": [
+                            "$ref"
+                        ]
                     }
                 }
-            }
+            ],
+            "type": "object"
         },
         "DQDefinition": {
             "type": "object",
@@ -800,6 +921,13 @@
                             }
                         }
                     }
+                },
+                {
+                    "not": {
+                        "required": [
+                            "$ref"
+                        ]
+                    }
                 }
             ]
         },
@@ -854,8 +982,14 @@
                     "description": "Measurement unit for the SLA objective."
                 },
                 "description": {
-                    "type": "string",
-                    "description": "the description of the SLA dimension"
+                    "oneOf": [
+                        {
+                            "type": "string"
+                        },
+                        {
+                            "$ref": "#/$defs/Languages"
+                        }
+                    ]
                 },
                 "displaytitle": {
                     "type": "object",
@@ -992,7 +1126,9 @@
                 },
                 "valueAddedTaxPercentage": {
                     "type": "integer",
-                    "description": "Value Added Tax Percentage"
+                    "description": "Value Added Tax Percentage",
+                    "minimum": 0,
+                    "maximum": 100
                 },
                 "validFrom": {
                     "type": "string",
@@ -1023,19 +1159,43 @@
                 },
                 "paymentGateway": {
                     "type": "object",
-                    "description": "Reference to an available payment gateway definition."
+                    "description": "Reference to an available payment gateway definition.",
+                    "$ref": "#/$defs/StandaloneReference",
+                    "properties": {
+                        "$ref": {
+                            "pattern": "^#/product/paymentGateways/(?:[^/~]|~[01])+$"
+                        }
+                    }
                 },
                 "dataQuality": {
                     "type": "object",
-                    "description": "Reference to a defined data quality package."
+                    "description": "Reference to a defined data quality package.",
+                    "$ref": "#/$defs/StandaloneReference",
+                    "properties": {
+                        "$ref": {
+                            "pattern": "^#/product/dataQuality/declarative/(?:[^/~]|~[01])+$"
+                        }
+                    }
                 },
                 "SLA": {
                     "type": "object",
-                    "description": "Reference to a defined SLA specification."
+                    "description": "Reference to a defined SLA specification.",
+                    "$ref": "#/$defs/StandaloneReference",
+                    "properties": {
+                        "$ref": {
+                            "pattern": "^#/product/SLA/declarative/(?:[^/~]|~[01])+$"
+                        }
+                    }
                 },
                 "access": {
                     "type": "object",
-                    "description": "Reference to a defined data access method."
+                    "description": "Reference to a defined data access method.",
+                    "$ref": "#/$defs/StandaloneReference",
+                    "properties": {
+                        "$ref": {
+                            "pattern": "^#/product/dataAccess/(?:[^/~]|~[01])+$"
+                        }
+                    }
                 },
                 "type": {
                     "type": "string",
@@ -1074,15 +1234,23 @@
                         },
                         "restrictions": {
                             "type": "string",
-                            "maxLength": 255,
+                            "maxLength": 512,
                             "description": "Restrictions of the license."
                         },
                         "geographicalArea": {
-                            "type": "array",
-                            "description": "License right restricted to the geographical area.",
-                            "items": {
-                                "type": "string"
-                            }
+                            "oneOf": [
+                                {
+                                    "type": "string",
+                                    "pattern": "^[A-Z]{2}$"
+                                },
+                                {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "string",
+                                        "pattern": "^[A-Z]{2}$"
+                                    }
+                                }
+                            ]
                         },
                         "permanent": {
                             "type": "boolean",
@@ -1292,7 +1460,8 @@
                     "$ref": "#/$defs/DataHolderDetails"
                 }
             },
-            "minProperties": 1
+            "minProperties": 1,
+            "additionalProperties": false
         },
         "DataHolderDetails": {
             "type": "object",
@@ -1344,7 +1513,8 @@
                 },
                 "telephone": {
                     "type": "string",
-                    "description": "The telephone number."
+                    "description": "The telephone number.",
+                    "pattern": "^\\+[1-9][0-9]{1,14}$"
                 },
                 "streetAddress": {
                     "type": "string",
@@ -1364,7 +1534,8 @@
                 },
                 "addressCountry": {
                     "type": "string",
-                    "description": "The country."
+                    "description": "The country.",
+                    "pattern": "^[A-Z]{2}$"
                 },
                 "aggregateRating": {
                     "type": "string",
@@ -1425,6 +1596,11 @@
                     ],
                     "description": "Contains the executable or declarative logic for the payment gateway integration. Can be inline YAML, stringified logic, or link to external file."
                 }
+            },
+            "not": {
+                "required": [
+                    "$ref"
+                ]
             }
         },
         "KPI": {
@@ -1483,10 +1659,7 @@
                 }
             },
             "required": [
-                "id",
-                "name",
-                "unit",
-                "target"
+                "name"
             ]
         },
         "Languages": {
@@ -1501,7 +1674,7 @@
             "additionalProperties": false,
             "description": "Allows multilingual text fields where keys are ISO 639-1 language codes."
         },
-        "SemanticReference": {
+        "StandaloneReference": {
             "type": "object",
             "properties": {
                 "$ref": {
@@ -1514,6 +1687,9 @@
                 "$ref"
             ],
             "additionalProperties": false
+        },
+        "SemanticReference": {
+            "$ref": "#/$defs/StandaloneReference"
         },
         "SemanticDocument": {
             "type": "object",
@@ -1743,7 +1919,8 @@
                 "$ref": {
                     "type": "string",
                     "format": "uri-reference",
-                    "minLength": 1
+                    "minLength": 1,
+                    "pattern": "^#/product/semantics/payloads/(?:[^/~]|~[01])*$"
                 }
             },
             "required": [
@@ -1771,7 +1948,15 @@
                                     },
                                     "status": {
                                         "type": "string",
-                                        "pattern": "^(?:[1-5][0-9][0-9]|default)$"
+                                        "oneOf": [
+                                            {
+                                                "const": "default"
+                                            },
+                                            {
+                                                "pattern": "^[1-5][0-9]{2}$",
+                                                "maxLength": 3
+                                            }
+                                        ]
                                     },
                                     "mediaType": {
                                         "type": "string",

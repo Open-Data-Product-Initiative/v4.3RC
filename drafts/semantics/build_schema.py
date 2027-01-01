@@ -4,6 +4,8 @@ import json
 from pathlib import Path
 import yaml
 
+from product_constraints import apply_product_constraints
+
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 base = json.loads((ROOT / 'source/schema/odps.json').read_text())
@@ -23,9 +25,10 @@ payload_wrapper = closed({'artifact': ref('SemanticProfile'), 'artifactVersion':
 profiles = {'type': 'object', 'properties': {'default': ref('PayloadSemanticProfile')}, 'required': ['default'], 'additionalProperties': ref('PayloadSemanticProfile'), 'minProperties': 1}
 semantics = closed({'sources': {'type': 'object', 'minProperties': 1, 'additionalProperties': source}, 'productSemantics': ref('SemanticProfile'), 'payloads': profiles})
 semantics['anyOf'] = [{'required': ['productSemantics']}, {'required': ['payloads']}]
-binding = closed({'operationId': string, 'status': {'type': 'string', 'pattern': '^(?:[1-5][0-9][0-9]|default)$'}, 'mediaType': string, 'semantics': ref('SemanticAccessReference')}, ['operationId', 'semantics'])
+binding = closed({'operationId': string, 'status': {'type': 'string', 'oneOf': [{'const': 'default'}, {'pattern': '^[1-5][0-9]{2}$', 'maxLength': 3}]}, 'mediaType': string, 'semantics': ref('SemanticAccessReference')}, ['operationId', 'semantics'])
 bindings = closed({'bindings': {'type': 'array', 'minItems': 1, 'items': binding}}, ['bindings'])
-base['$defs'].update({'SemanticReference': reference, 'SemanticDocument': doc, 'SemanticProfile': {'oneOf': [ref('SemanticDocument'), ref('SemanticReference')]}, 'SemanticAssessment': assessment, 'PayloadSemanticProfile': {'oneOf': [ref('SemanticProfile'), payload_wrapper]}, 'SemanticObject': semantics, 'Semantics': {'oneOf': [ref('SemanticObject'), ref('SemanticReference')]}, 'SemanticAccessReference': reference, 'SemanticAccessBinding': {'oneOf': [ref('SemanticAccessReference'), bindings]}})
+base['$defs']['StandaloneReference'] = reference
+base['$defs'].update({'SemanticReference': ref('StandaloneReference'), 'SemanticDocument': doc, 'SemanticProfile': {'oneOf': [ref('SemanticDocument'), ref('SemanticReference')]}, 'SemanticAssessment': assessment, 'PayloadSemanticProfile': {'oneOf': [ref('SemanticProfile'), payload_wrapper]}, 'SemanticObject': semantics, 'Semantics': {'oneOf': [ref('SemanticObject'), ref('SemanticReference')]}, 'SemanticAccessReference': reference, 'SemanticAccessBinding': {'oneOf': [ref('SemanticAccessReference'), bindings]}})
 # Contract scopes and FLUID extend the existing 4.2 Contract profile.
 contract = base['$defs']['Contract']
 contract['description'] = 'A contract profile, provided by reference, URL or inline content.'
@@ -41,16 +44,27 @@ contract['properties']['spec']['description'] = 'Inline contract content, accord
 # Optional build reference and integrity metadata identify a build artifact.
 contract['properties']['buildURL'] = {'type': 'string', 'format': 'uri', 'description': 'URL of a build artifact associated with this contract.'}
 contract['properties']['hashType'] = {'type': 'string', 'enum': ['SHA-256', 'SHA-384', 'SHA-512'], 'description': 'Hash algorithm used for the bytes of the build artifact at buildURL.'}
-contract['properties']['checksum'] = {'type': 'string', 'pattern': '^[0-9a-fA-F]+$', 'description': 'Full hexadecimal digest of the build artifact at buildURL.'}
-contract['dependentRequired'] = {'hashType': ['checksum', 'buildURL'], 'checksum': ['hashType', 'buildURL']}
+contract['properties']['checksum'] = {'type': 'string', 'minLength': 1, 'not': {'pattern': '[^0-9a-fA-F]'}, 'description': 'Full hexadecimal digest of the build artifact at buildURL.'}
+digest_dependencies = {'hashType': ['checksum', 'buildURL'], 'checksum': ['hashType', 'buildURL']}
 contract['allOf'] = [
     {'if': {'properties': {'hashType': {'const': algorithm}}, 'required': ['hashType']},
      'then': {'properties': {'checksum': {'minLength': length, 'maxLength': length}}}}
     for algorithm, length in [('SHA-256', 64), ('SHA-384', 96), ('SHA-512', 128)]
 ]
 
+# Validate a digest override together with the fields it inherits after resolution.
+contract['allOf'].append({
+    'if': {'not': {'required': ['$ref']}},
+    'then': {'dependentRequired': digest_dependencies},
+})
+base['$defs']['SemanticAccessReference'] = closed({
+    '$ref': {**uri, 'pattern': '^#/product/semantics/payloads/(?:[^/~]|~[01])*$'},
+}, ['$ref'])
+apply_product_constraints(base)
+
 base['$defs']['DataAccessItem']['properties']['contract']['description'] = 'Optional reference to a named contract profile associated with this access interface.'
 base['$defs']['ContractReference']['description'] = 'Reference from a Data Access profile to a named contract profile.'
+base['properties']['version']['const'] = '4.3'
 base['properties']['version']['examples'] = ['4.3']
 base['properties']['product']['properties']['semantics'] = ref('Semantics')
 base['$defs']['DataAccessItem']['properties']['semantics'] = ref('SemanticAccessBinding')

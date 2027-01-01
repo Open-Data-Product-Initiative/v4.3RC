@@ -13,11 +13,8 @@ product:
     en:
       name: Pets of the year
       productID: 123456are
-      valueProposition: Design a customised petstore using pet preference data.
-      description: This is a minimal example of a petstore data product.
       visibility: private
       status: draft
-      productVersion: '0.1.0'
       type: derived data
 
 ```

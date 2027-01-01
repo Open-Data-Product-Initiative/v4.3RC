@@ -17,17 +17,19 @@ By embedding both primary and related KPI connections directly into the product 
 
 ## Attributes and options
 
-> Example of catalog object usage:
+> Example of a product strategy:
 
 ```yml
 schema: https://opendataproducts.org/v4.2/schema/odps.yaml
 # JSON schema: https://opendataproducts.org/v4.2/schema/odps.json
 version: "4.2"
 product:
+  details:
+    en: {name: City response times, productID: city-response, visibility: private, status: draft, type: dataset}
   productStrategy:
     status: Planned
-    startDate: 2026-01-12
-    endDate: 2026-06-30
+    startDate: "2026-01-12"
+    endDate: "2026-06-30"
     objectives:
       - en: Reduce emergency response time
     strategicAlignment:

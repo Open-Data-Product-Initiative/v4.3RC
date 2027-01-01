@@ -105,7 +105,7 @@ Additional details of the data product.
 | **issues** | string | - |  There may be errors in the data product that require corrections. These issues will be briefly described to users, along with information about when the fixes will be implemented.|
 | **contentSample** | URL | Valid URL. See more from [RFC 3986](https://datatracker.ietf.org/doc/html/rfc3986). | Sample content of the data product, for example JSON/XML output. This sample should match the actual data product output and give the data consumer an idea what to expect. Obviously if the data product is pure service for example dashboard or algorithm, then consider providing preview version or alike |
 | **logoURL** | URL | Valid URL | Valid URL of the logo. See more from [RFC 3986](https://datatracker.ietf.org/doc/html/rfc3986). |
-| **outputFileFormats** | string | - | Output file formats for data product |
+| **outputFileFormats** | string or array of strings | - | Output file formats for data product |
 | **brandSlogan** | string | - | Brand related slogan like Nike has *just do it*. |
 | **useCases** | element | array | Contains list of related use cases with description information and link to details. **NOTE!** These examples are expected to use same language as defined previously in the data product details content binding element. |
 | **useCaseTitle**| string | string | Title of the usecase. |
