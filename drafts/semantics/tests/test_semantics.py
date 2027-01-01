@@ -69,6 +69,27 @@ class SemanticsTests(unittest.TestCase):
                 self.sem = sem
                 self.assertTrue(self.check()[0])
 
+    def test_sources_use_names_or_explicit_ids(self):
+        self.sem['sources'] = [
+            {'name': 'Enterprise glossary', 'url': 'https://example.org/glossary'},
+            {'name': 'Vocabulary service', 'url': 'https://example.org/vocab', 'id': 'vocab'},
+        ]
+        self.sem['productSemantics']['sources'] = ['Enterprise glossary', 'vocab']
+        self.assertEqual(self.check()[0], [])
+
+    def test_sources_require_a_list_and_unambiguous_references(self):
+        self.sem = {'productSemantics': {'format': 'application/json'}}
+        self.product['product'].pop('dataAccess')
+        a = {'name': 'A', 'url': 'https://example.org/a'}
+        b = {'name': 'B', 'url': 'https://example.org/b'}
+        for sources in ([], {'glossary': a}, [{'url': a['url']}], [{'name': 'A'}],
+                        [{'name': 'A', 'apiURL': a['url']}], [{'name': 'A', 'url': ''}],
+                        [a, {**b, 'name': 'A'}], [a, {**b, 'id': 'A'}],
+                        [{**a, 'id': 'glossary'}, {**b, 'id': 'glossary'}]):
+            with self.subTest(sources=sources):
+                self.sem['sources'] = sources
+                self.assertTrue(self.check()[0])
+
     def test_unknown_source_missing_artifact_and_target(self):
         self.sem['productSemantics']['sources'] = ['unknown']
         self.sem['payloads']['transactions']['$ref'] = 'missing.ttl'

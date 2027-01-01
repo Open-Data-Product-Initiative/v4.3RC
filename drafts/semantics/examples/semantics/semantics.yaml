@@ -1,11 +1,10 @@
 sources:
-  glossary:
-    name: Enterprise glossary
+  - name: Enterprise glossary
     type: vocabulary-service
     url: https://example.org/glossary
 productSemantics:
   format: text/turtle
-  sources: [glossary]
+  sources: [Enterprise glossary]
   spec: |
     @prefix ex: <https://example.org/> .
     ex:Accounts a ex:DataProduct .

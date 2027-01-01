@@ -103,7 +103,10 @@ def check(path):
     shape(sem, 'SemanticObject')
     if errors:
         return errors, unchecked
-    sources = sem.get('sources', {})
+    entries = sem.get('sources', [])
+    sources = {entry.get('id', entry['name']) for entry in entries}
+    if len(sources) != len(entries):
+        errors.append('duplicate semantic source reference')
     profiles = sem.get('payloads', {})
     def parse_content(content, fmt, label):
         if fmt != "text/turtle":

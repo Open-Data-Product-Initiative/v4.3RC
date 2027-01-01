@@ -1233,18 +1233,27 @@ $defs:
     type: object
     properties:
       sources:
-        type: object
-        minProperties: 1
-        additionalProperties:
+        type: array
+        minItems: 1
+        uniqueItems: true
+        items:
           type: object
           properties:
             name: *id001
-            type: *id001
+            id: *id001
+            type:
+              type: string
+              minLength: 1
+              description: Publisher-defined category describing the role of the source system.
+              examples:
+              - vocabulary-service
+              - semantic-repository
             url: *id003
             apiURL: *id003
             description: *id001
           required:
           - name
+          - url
           additionalProperties: false
       productSemantics:
         $ref: '#/$defs/SemanticProfile'

@@ -34,3 +34,7 @@ contract:
 | Named profiles and `$ref` | No structural change: an inline collection still requires `default`, and existing profile and package references remain valid. The rename applies inside referenced ODPS profiles and packages as well. |
 | Data Access reference | No structural change. The release candidate describes the reference as associating a Contract profile with an interface; review any workflow that assumes the reference alone establishes governance. |
 | Inline `spec` | No structural change. It can hold content interpreted according to the contract specification. Do not rename fields inside the embedded contract unless that contract's own specification requires it. |
+
+### Updating an earlier 4.3 Semantics draft
+
+Convert each named entry in `product.semantics.sources` to a list item. Include its `name` and `url`, adding the service URL if the earlier entry omitted it. Update document source references to use the service name, or set the optional `id` to the former map key to preserve existing references.
