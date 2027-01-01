@@ -12,9 +12,17 @@ It is designed for **both open and commercial data products**, supporting intero
 
 ---
 
-## ODPS v4.3 RC
+## What’s new in v4.3 RC
 
-The release candidate adds Data Semantics and extends Contract profiles. See the [specification](https://opendataproducts.org/v4.3RC/) and the [4.2 to 4.3 migration guide](drafts/semantics/migration-4.2-to-4.3.md).
+### Data Semantics for products and payloads
+
+The new, optional `product.semantics` section describes what a data product and its payloads mean. Publishers can embed a semantic document or reference one they already maintain. When an API returns different payloads, each operation can point to the matching description. For example, `getAccount` can use the default account profile while `listTransactions` uses a transactions profile. [See the API example](drafts/semantics/examples/product.yaml) and [Data Semantics reference](drafts/semantics/data-semantics.md).
+
+### FLUID support in Contracts
+
+Named profiles under `product.contract` now accept `type: FLUID` alongside ODCS and DCS. A product can use an ODCS contract for its orders table and a FLUID contract for how the product is built and delivered. A Data Access profile can select the relevant contract by reference. The optional `scope` field identifies its focus (`data` or `product`), and `buildURL` can link to a build artifact with an optional checksum. [See FLUID and ODCS in one product](drafts/semantics/examples/fluid-and-odcs.yaml) and [how access profiles select FLUID builds](drafts/semantics/examples/contract-build-profiles.yaml).
+
+**Migrating from v4.2?** In Contract profiles, rename `contractVersion` to `version` and `contractURL` to `url`. [Migration guide](drafts/semantics/migration-4.2-to-4.3.md) · [Full v4.3 RC specification](https://opendataproducts.org/v4.3RC/)
 
 ## ODPS 4.2 — Reusable Data Contract Profiles
 

@@ -1,5 +1,5 @@
 # Illustrative ODPS v4.3 RC document; example.org URLs are placeholders.
-schema: https://opendataproducts.org/v4.3/schema/odps.yaml
+schema: https://opendataproducts.org/v4.3RC/schema/odps.yaml
 version: "4.3"
 product:
   details:

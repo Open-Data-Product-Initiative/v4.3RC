@@ -1,5 +1,5 @@
 # ODCS as the default and FLUID as a separate named profile.
-schema: https://opendataproducts.org/v4.3/schema/odps.yaml
+schema: https://opendataproducts.org/v4.3RC/schema/odps.yaml
 version: "4.3"
 product:
   details:

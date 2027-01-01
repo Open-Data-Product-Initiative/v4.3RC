@@ -1,5 +1,5 @@
 # Illustrative draft: each access profile selects a Contract profile and its build.
-schema: https://opendataproducts.org/v4.3/schema/odps.yaml
+schema: https://opendataproducts.org/v4.3RC/schema/odps.yaml
 version: "4.3"
 product:
   details:
