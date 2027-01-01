@@ -65,6 +65,10 @@ class SemanticsTests(unittest.TestCase):
         rows = re.findall(r'^\| `([^`]+)` \| .*?\[(?:mapping-schema|mapping-shapes)\]', docs, re.M)
         formats = profile['$defs']['SemanticDocument']['properties']['format']['enum']
         self.assertCountEqual(rows, formats)
+        format_row, = [line for line in docs.splitlines() if line.startswith('| **format** |')]
+        options = format_row.split('|')[3]
+        self.assertCountEqual([value.strip() for value in options.split(',')],
+                              [f'`{media_type}`' for media_type in formats])
 
     def test_sdk_generated_semantics_profile_and_assessment_wrapper(self):
         # Captured from the SDK Semantics exporter with stubbed vocabulary search.
