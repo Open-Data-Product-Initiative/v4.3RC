@@ -186,7 +186,7 @@ class SemanticsTests(unittest.TestCase):
             with self.subTest(assessment=assessment):
                 wrapper['assessment'] = assessment
                 self.assertTrue(self.check()[0])
-        wrapper['assessment'] = {'method': 'urn:example:method:1', 'assessedAt': '2026-11-28T10:00:00Z'}
+        wrapper['assessment'] = {'method': 'mixed', 'assessedAt': '2026-11-28T10:00:00Z'}
         wrapper['report'] = {'$ref': 'report.json'}
         self.assertEqual(self.check()[0], [])
         wrapper['report'] = {'$ref': 'report.json', 'description': 'bad'}
