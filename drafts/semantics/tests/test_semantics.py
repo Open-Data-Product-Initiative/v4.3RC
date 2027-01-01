@@ -54,7 +54,13 @@ class SemanticsTests(unittest.TestCase):
         snippet = yaml.safe_load(re.search(r'```yaml\n(.*?)```', docs, re.S)[1])
         semantics = snippet['product']['semantics']
         Draft202012Validator(collection).validate(semantics)
-        Draft202012Validator(profile).validate(semantics['payloads']['default'])
+        self.product = {**self.product, **snippet}
+        self.assertEqual(self.check()[0], [])
+        for payload in semantics['payloads'].values():
+            Draft202012Validator(profile).validate(payload)
+        artifact = semantics['payloads']['default']['artifact']
+        self.assertEqual(json.loads(artifact['spec'])['@context']['accountId'],
+                         'https://example.org/glossary/account-id')
         self.assertFalse(Draft202012Validator(collection).is_valid({'productSemantics': {}}))
         rows = re.findall(r'^\| `([^`]+)` \| .*?\[(?:mapping-schema|mapping-shapes)\]', docs, re.M)
         formats = profile['$defs']['SemanticDocument']['properties']['format']['enum']

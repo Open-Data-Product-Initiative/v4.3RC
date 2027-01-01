@@ -4,16 +4,38 @@ Use the optional `product.semantics` object to describe fields in the records or
 
 ## Payload semantics
 
-This profile identifies the meaning of `accountId` in the default response. Add a named profile when another payload needs a different description. [Data Access bindings](#data-access-bindings)
+The default profile describes one field, `accountId`. It names the glossary used, versions the annotation, and links the matching result to a report. The `transactions` profile shows how to reference an annotation maintained in a separate file. [Data Access bindings](#data-access-bindings)
 
 ```yaml
 product:
   semantics:
+    generatedAt: '2026-12-15T10:30:00Z'
+    sources:
+      - name: Banking glossary
+        url: https://example.org/glossary/
+        type: vocabulary-service
+        apiURL: https://example.org/glossary/api
     payloads:
       default:
-        format: application/ld+json
-        spec: |
-          {"@context":{"accountId":"https://example.org/glossary/account-id"}}
+        artifact:
+          format: application/ld+json
+          version: '1.0'
+          description: Glossary mapping for the account identifier.
+          sources: [Banking glossary]
+          spec: |
+            {"@context":{"accountId":"https://example.org/glossary/account-id"}}
+        confidenceMethod: exact
+        assessment:
+          method: exact
+          assessedAt: '2026-12-15T10:25:00Z'
+          coverage: 100
+          summary: The one field assessed, accountId, has a proposed glossary mapping.
+        report:
+          $ref: https://example.org/reports/accounts-1.0.json
+      transactions:
+        artifact:
+          $ref: https://example.org/semantics/transactions.jsonld
+        artifactVersion: '2.1'
 ```
 
 | <div style="width:150px">Element name</div> | Type | Options | Description |
