@@ -1659,18 +1659,28 @@
             "type": "object",
             "properties": {
                 "sources": {
-                    "type": "object",
-                    "minProperties": 1,
-                    "additionalProperties": {
+                    "type": "array",
+                    "minItems": 1,
+                    "uniqueItems": true,
+                    "items": {
                         "type": "object",
                         "properties": {
                             "name": {
                                 "type": "string",
                                 "minLength": 1
                             },
-                            "type": {
+                            "id": {
                                 "type": "string",
                                 "minLength": 1
+                            },
+                            "type": {
+                                "type": "string",
+                                "minLength": 1,
+                                "description": "Publisher-defined category describing the role of the source system.",
+                                "examples": [
+                                    "vocabulary-service",
+                                    "semantic-repository"
+                                ]
                             },
                             "url": {
                                 "type": "string",
@@ -1688,7 +1698,8 @@
                             }
                         },
                         "required": [
-                            "name"
+                            "name",
+                            "url"
                         ],
                         "additionalProperties": false
                     }
