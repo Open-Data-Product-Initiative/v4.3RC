@@ -1,0 +1,158 @@
+{
+  "reportType": "odps-semantic-assessment-report",
+  "reportVersion": "1.0-draft",
+  "confidenceMethod": "normalized-levenshtein",
+  "confidenceNormalization": "Field names: split ASCII camel-case boundaries, replace underscores and hyphens with spaces, strip and lowercase; then apply Unicode NFKC, case folding and whitespace collapsing to query and labels.",
+  "profileSchema": "https://opendataproducts.org/semantics/schema/assessment-report.json",
+  "artifact": {
+    "reference": "report.semantics.json",
+    "version": "1.0"
+  },
+  "scope": {
+    "kind": "observedSample",
+    "description": "Fields observed in the supplied JSON sample",
+    "pathNotation": "JSON Pointer with array indices replaced by *; object-key * escaped as ~2"
+  },
+  "assessment": {
+    "method": "urn:odp-sdk:semantics:field-coverage-v1-draft",
+    "assessedAt": "2026-12-22T09:58:10.245557+00:00"
+  },
+  "process": {
+    "context": {
+      "sourcesStatus": "recorded",
+      "sources": [],
+      "payloadValuesSent": "no",
+      "fieldPathsStatus": "recorded",
+      "fieldPaths": []
+    },
+    "phases": [
+      {
+        "id": "direct-exact",
+        "kind": "exactSearch",
+        "status": "complete",
+        "resultsStatus": "recorded",
+        "fieldResults": [
+          {
+            "path": "/wind",
+            "status": "complete",
+            "searches": [
+              {
+                "queryOrigin": "original",
+                "searchMethod": "exactLabel",
+                "query": {
+                  "status": "included",
+                  "value": "wind"
+                },
+                "status": "complete",
+                "source": "https://example.org/sparql",
+                "candidateCount": 1,
+                "candidateUris": [
+                  "urn:example:wind"
+                ],
+                "resultSource": "unknown"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "direct-broad",
+        "kind": "broadSearch",
+        "status": "notRun",
+        "resultsStatus": "recorded",
+        "fieldResults": [],
+        "dependsOn": [
+          "direct-exact"
+        ]
+      },
+      {
+        "id": "automatic-selection",
+        "kind": "candidateAssessment",
+        "status": "complete",
+        "resultsStatus": "recorded",
+        "fieldResults": [
+          {
+            "path": "/wind",
+            "status": "complete",
+            "candidateUris": [
+              "urn:example:wind"
+            ],
+            "outcome": {
+              "status": "proposed",
+              "conceptUri": "urn:example:wind"
+            },
+            "reason": "Unique direct exact-label candidate selected mechanically."
+          }
+        ],
+        "dependsOn": [
+          "direct-exact"
+        ]
+      }
+    ]
+  },
+  "fields": [
+    {
+      "path": "/wind",
+      "search": {
+        "status": "complete",
+        "candidateCount": 1
+      },
+      "mapping": {
+        "status": "proposed",
+        "conceptUri": "urn:example:wind",
+        "confidence": 100
+      },
+      "candidates": [
+        {
+          "conceptUri": "urn:example:wind",
+          "evidence": [
+            {
+              "label": "wind",
+              "definition": "Movement of air",
+              "match_type": "exact"
+            }
+          ],
+          "confidence": 100,
+          "label": "wind",
+          "definition": "Movement of air",
+          "discovery": [
+            {
+              "queryOrigin": "original",
+              "searchMethod": "exactLabel",
+              "query": "wind",
+              "source": "https://example.org/sparql"
+            }
+          ]
+        }
+      ],
+      "dataTypes": {
+        "observed": [
+          "integer"
+        ]
+      },
+      "review": {
+        "status": "notReviewed"
+      }
+    }
+  ],
+  "metrics": {
+    "candidateCoverage": {
+      "method": "odps-field-coverage-v1-draft",
+      "numerator": 1,
+      "denominator": 1,
+      "value": 100
+    },
+    "mappingCoverage": {
+      "method": "odps-field-coverage-v1-draft",
+      "numerator": 1,
+      "denominator": 1,
+      "value": 100
+    },
+    "acceptedCoverage": {
+      "method": "odps-field-coverage-v1-draft",
+      "numerator": 0,
+      "denominator": 1,
+      "value": 0
+    }
+  }
+}

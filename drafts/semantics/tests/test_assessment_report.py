@@ -52,6 +52,43 @@ class AssessmentReportTests(unittest.TestCase):
         report['profileSchema'] = 'https://example.invalid/unavailable-schema.json'
         self.assertEqual(module.check(report), [])
 
+    def test_sdk_semantics_report_and_lexical_score_bounds(self):
+        # Captured from the SDK Semantics assessment builder with stubbed search.
+        path = HERE / 'tests/fixtures/sdk-semantics-assessment.json'
+        report = json.loads(path.read_text())
+        # The captured SDK report predates the fixed matching-method enum.
+        self.assertTrue(module.check(report))
+        report['assessment']['method'] = report['confidenceMethod']
+        self.assertEqual(module.check(report), [])
+        candidate = report['fields'][0]['candidates'][0]
+        candidate['discovery'][0]['labelSimilarity'] = 85
+        self.assertEqual(module.check(report), [])
+        candidate['confidence'] = 101
+        self.assertTrue(module.check(report))
+        candidate['confidence'] = None
+        report['fields'][0]['mapping']['confidence'] = -1
+        self.assertTrue(module.check(report))
+
+    def test_mixed_method_report_preserves_component_and_selection_scores(self):
+        report = self.report
+        report['assessment']['method'] = 'mixed'
+        report['scoringThreshold'] = 90
+        field = report['fields'][0]
+        field['mapping'].update(selectionMethod='jaro-winkler', selectionScore=96)
+        candidate = field['candidates'][0]
+        candidate['methodScores'] = {'exact': 0, 'normalized-levenshtein': 67, 'jaro-winkler': 96, 'jaccard': 0}
+        candidate['winningMethod'] = 'jaro-winkler'
+        self.assertEqual(module.check(report), [])
+        for target, key, invalid in [(candidate, 'winningMethod', 'mixed'),
+                                     (candidate['methodScores'], 'exact', 101),
+                                     (field['mapping'], 'selectionScore', -1),
+                                     (report, 'scoringThreshold', 101)]:
+            with self.subTest(key=key):
+                previous = target[key]
+                target[key] = invalid
+                self.assertTrue(module.check(report))
+                target[key] = previous
+
     def test_related_candidate_suitability_is_traced_and_must_be_a_phase_candidate(self):
         report = copy.deepcopy(self.report)
         phase = next(p for p in report['process']['phases'] if p['id'] == 'assessment')

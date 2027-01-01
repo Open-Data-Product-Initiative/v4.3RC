@@ -22,6 +22,9 @@ are ODPS draft proposals, not published standards; other assessment reports
 remain valid. The report records context sources and ordered process phases,
 including per-field inputs, searches, candidate identifiers, model suggestions
 and outcomes when available. Sensitive details may be explicitly redacted.
+The profile also accepts SDK Semantics lexical matching metadata and
+source-specific candidate evidence. These scores do not prove semantic
+correctness or review.
 Validate the profile's structure and counts locally with
 `python3 drafts/semantics/assessment_report.py drafts/semantics/examples/assessment-report.json`.
 Install the declared `requirements-dev.txt` dependencies, including

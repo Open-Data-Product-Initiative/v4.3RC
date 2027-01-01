@@ -275,6 +275,19 @@
     },
     "profileSchema": {
       "$ref": "#/$defs/uri"
+    },
+    "confidenceMethod": {
+      "type": "string",
+      "minLength": 1
+    },
+    "confidenceNormalization": {
+      "type": "string",
+      "minLength": 1
+    },
+    "scoringThreshold": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100
     }
   },
   "$defs": {
@@ -433,6 +446,11 @@
         "retrievedAt": {
           "type": "string",
           "format": "date-time"
+        },
+        "labelSimilarity": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
         }
       }
     },
@@ -568,6 +586,26 @@
           "items": {
             "$ref": "#/$defs/score"
           }
+        },
+        "confidence": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 100
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "methodScores": {
+          "$ref": "#/$defs/methodScores"
+        },
+        "winningMethod": {
+          "$ref": "#/$defs/winningMethod"
         }
       }
     },
@@ -589,6 +627,28 @@
         },
         "conceptUri": {
           "$ref": "#/$defs/uri"
+        },
+        "confidence": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 100
+        },
+        "selectionMethod": {
+          "enum": [
+            "exact",
+            "normalized-levenshtein",
+            "jaro-winkler",
+            "jaccard",
+            "llm"
+          ]
+        },
+        "selectionScore": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
         }
       },
       "allOf": [
@@ -942,10 +1002,21 @@
           "$ref": "#/$defs/mapping"
         },
         "suitability": {
-          "enum": ["suitable", "related_but_unsuitable", "no_suitable_candidate", "uncertain"]
+          "enum": [
+            "suitable",
+            "related_but_unsuitable",
+            "no_suitable_candidate",
+            "uncertain"
+          ]
         },
         "semanticRelation": {
-          "enum": ["equivalent", "candidate_narrower", "candidate_broader", "different", "unknown"]
+          "enum": [
+            "equivalent",
+            "candidate_narrower",
+            "candidate_broader",
+            "different",
+            "unknown"
+          ]
         },
         "relatedCandidateUri": {
           "$ref": "#/$defs/uri"
@@ -961,18 +1032,64 @@
       "allOf": [
         {
           "if": {
-            "properties": {"suitability": {"enum": ["related_but_unsuitable", "no_suitable_candidate", "uncertain"]}},
-            "required": ["suitability"]
+            "properties": {
+              "suitability": {
+                "enum": [
+                  "related_but_unsuitable",
+                  "no_suitable_candidate",
+                  "uncertain"
+                ]
+              }
+            },
+            "required": [
+              "suitability"
+            ]
           },
-          "then": {"properties": {"outcome": {"properties": {"status": {"enum": ["unresolved", "notEvaluated"]}}}}}
+          "then": {
+            "properties": {
+              "outcome": {
+                "properties": {
+                  "status": {
+                    "enum": [
+                      "unresolved",
+                      "notEvaluated"
+                    ]
+                  }
+                }
+              }
+            }
+          }
         },
         {
-          "if": {"properties": {"suitability": {"const": "suitable"}}, "required": ["suitability"]},
-          "then": {"properties": {"semanticRelation": {"const": "equivalent"}}}
+          "if": {
+            "properties": {
+              "suitability": {
+                "const": "suitable"
+              }
+            },
+            "required": [
+              "suitability"
+            ]
+          },
+          "then": {
+            "properties": {
+              "semanticRelation": {
+                "const": "equivalent"
+              }
+            }
+          }
         },
         {
-          "if": {"required": ["relatedCandidateUri"]},
-          "then": {"required": ["candidateUris"]}
+          "if": {
+            "required": [
+              "relatedCandidateUri"
+            ]
+          },
+          "then": {
+            "required": [
+              "candidateUris"
+            ]
+          }
         }
       ]
     },
@@ -1118,6 +1235,40 @@
           "type": "boolean"
         }
       }
+    },
+    "methodScores": {
+      "type": "object",
+      "required": [
+        "exact",
+        "normalized-levenshtein",
+        "jaro-winkler",
+        "jaccard"
+      ],
+      "propertyNames": {
+        "enum": [
+          "exact",
+          "normalized-levenshtein",
+          "jaro-winkler",
+          "jaccard"
+        ]
+      },
+      "additionalProperties": {
+        "type": [
+          "integer",
+          "null"
+        ],
+        "minimum": 0,
+        "maximum": 100
+      }
+    },
+    "winningMethod": {
+      "enum": [
+        "exact",
+        "normalized-levenshtein",
+        "jaro-winkler",
+        "jaccard",
+        null
+      ]
     }
   }
 }
