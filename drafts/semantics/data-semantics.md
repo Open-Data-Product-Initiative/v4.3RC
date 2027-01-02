@@ -5,7 +5,13 @@
 
 In ODPS, **payload semantics** describe what the fields in delivered data mean. For example, an API might return `{"accountId": "A123"}`. A consumer can see that `accountId` is a string, but the name alone leaves open which kind of account it identifies. A semantic annotation can link `accountId` to the glossary definition of a billing account. A person reading the documentation and an application processing the record can both follow that link to the same definition.
 
-Publishers record these annotations in the optional `product.semantics` object. Each payload profile describes one payload. A Data Access item points to the profile for the payload it delivers, and interfaces that deliver the same payload can share a profile.
+The optional `product.semantics` object can be defined inline or referenced as a whole with a standalone `$ref`. An inline definition has three top-level fields.
+
+- **`payloads`** (required) holds the annotation profiles. Include `default` and add named profiles for other payloads.
+- **`sources`** (optional) lists shared vocabularies or repositories. Each entry has a `name` and a `url`.
+- **`generatedAt`** (optional) records when the Semantics collection was generated.
+
+Within a payload profile, supply the annotation inline with `spec` or point to its file with `$ref`. An optional `assessment` holds a summary or links to a report through `assessment.$ref`. Each Data Access item can point to the profile for the payload it delivers.
 
 [Worked example in the Knowledge Base: define a payload profile and select it from Data Access](https://github.com/Open-Data-Product-Initiative/odps-knowledge-base/blob/36814b910243edef9f32cf7710613536a2ccdd97/faq/semantics.md#define-a-payload-profile-and-select-it-from-data-access)
 
