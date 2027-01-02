@@ -3,7 +3,11 @@
 <a id="semantics"></a>
 <a id="payload-semantics"></a>
 
-Use `product.semantics` to describe what fields in a delivered payload mean. Provide the annotation inline with `spec` or link to a file with `$ref`. To attach an assessment report, use `assessment.$ref`. [Knowledge Base example: define a payload profile and select it from Data Access](https://github.com/Open-Data-Product-Initiative/odps-knowledge-base/blob/36814b910243edef9f32cf7710613536a2ccdd97/faq/semantics.md#define-a-payload-profile-and-select-it-from-data-access)
+In ODPS, **payload semantics** describe what the fields in delivered data mean. For example, an API might return `{"accountId": "A123"}`. A consumer can see that `accountId` is a string, but the name alone leaves open which kind of account it identifies. A semantic annotation can link `accountId` to the glossary definition of a billing account. A person reading the documentation and an application processing the record can both follow that link to the same definition.
+
+Publishers record these annotations in the optional `product.semantics` object. Each payload profile describes one payload. A Data Access item points to the profile for the payload it delivers, and interfaces that deliver the same payload can share a profile.
+
+[Worked example in the Knowledge Base: define a payload profile and select it from Data Access](https://github.com/Open-Data-Product-Initiative/odps-knowledge-base/blob/36814b910243edef9f32cf7710613536a2ccdd97/faq/semantics.md#define-a-payload-profile-and-select-it-from-data-access)
 
 ## Object attributes
 
@@ -45,7 +49,7 @@ product:
 
 | <div style="width:150px">Element name</div> | Type | Options | Description |
 |---|---|---|---|
-| **product.semantics** | object | — | Optional. Describes the delivered payloads inline or through a standalone `$ref`. [Product JSON Schema](schema/odps.json) |
+| **product.semantics** | object | — | Optional. Describes the delivered payloads inline or through a standalone `$ref`. |
 | **$ref** | string | Nonempty URI-reference | Required when referencing an external collection. Supply this field alone. Resolve relative paths from the containing document and JSON Pointer fragments within the target. Flag cycles and missing local files. Mark unchecked remote targets as unresolved. [Collection schema](schema/semantics.json) |
 | **generatedAt** | string | RFC 3339 date-time | Optional. Records when the semantics collection was generated or last regenerated. |
 | **sources** | array of objects | — | <a id="shared-vocabulary-sources"></a>Optional. List at least one distinct vocabulary system used by the payloads. Each entry requires `name` and `url`. |
@@ -63,7 +67,7 @@ product:
 | **payloads.{profile}.version** | string | SemVer 2.0.0 | Optional. When present, the payload annotation version **MUST** follow [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html). Use `MAJOR.MINOR.PATCH`, e.g. `2.1.0`. For a stable annotation, increment **MAJOR** for incompatible mapping changes, **MINOR** for compatible additions, and **PATCH** for compatible corrections. Prerelease and build suffixes are allowed, e.g. `2.1.0-rc.1+build.7`. |
 | **payloads.{profile}.description** | string | — | Optional. Summarizes what the annotation describes. Supply nonempty text. |
 | **payloads.{profile}.sources** | array of strings | — | Optional. Supply at least one distinct reference. Each entry identifies a source in the resolved Semantics object by its `id` when supplied, otherwise by its `name`. |
-| **payloads.{profile}.$ref** | string | Nonempty URI-reference | Optional. Points to an annotation file. Set `format` to identify its media type explicitly. A `$ref` supplied alone can also point to an entire ODPS payload profile. [Transactions annotation](semantics-examples/annotations/transactions.jsonld) |
+| **payloads.{profile}.$ref** | string | Nonempty URI-reference | Optional. Points to an annotation file. Set `format` to identify its media type explicitly. A `$ref` supplied alone can also point to an entire ODPS payload profile. |
 | **payloads.{profile}.assessment** | object | — | <a id="assessment"></a><a id="payload-assessment-reports-and-methods"></a><a id="payload-semantics-assessment"></a><a id="assessment-summary-fields"></a>Optional. Supply an inline summary or a standalone reference to a report. Omit unmeasured scores. Use zero for a measured result of zero. [Assessment schemas](#assessment-schemas) |
 | **payloads.{profile}.assessment.$ref** | string | Nonempty URI-reference | <a id="assessment-report"></a><a id="interoperable-assessment-report-profile"></a><a id="field-and-candidate-scores"></a>Required for a referenced report. Supply this field alone inside `assessment`. [Report schema and example](#assessment-schemas) |
 | **payloads.{profile}.assessment.method** | string | `exact`, `normalized-levenshtein`, `jaro-winkler`, `jaccard`, `mixed` | <a id="candidate-matching-methods"></a>Optional. Matching algorithm used in this assessment run. [Method definitions](https://github.com/Open-Data-Product-Initiative/odps-knowledge-base/blob/36814b910243edef9f32cf7710613536a2ccdd97/faq/semantics.md#choose-a-matching-method) |
