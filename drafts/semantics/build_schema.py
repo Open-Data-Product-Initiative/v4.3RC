@@ -15,7 +15,15 @@ uri = {'type': 'string', 'format': 'uri-reference', 'minLength': 1}
 closed = lambda properties, required=(): {'type': 'object', 'properties': properties, 'required': list(required), 'additionalProperties': False}
 reference = closed({'$ref': uri}, ['$ref'])
 semantic_formats = ['text/turtle', 'application/rdf+xml', 'application/ld+json', 'application/n-triples', 'application/trig', 'application/n-quads', 'application/json', 'application/yaml']
-doc = closed({'format': {'type': 'string', 'enum': semantic_formats}, 'version': string, 'description': string, 'sources': {'type': 'array', 'items': string, 'minItems': 1, 'uniqueItems': True}, 'spec': string}, ['format'])
+doc = closed({
+    'format': {'type': 'string', 'enum': semantic_formats},
+    'version': string,
+    'description': string,
+    'sources': {'type': 'array', 'items': string, 'minItems': 1, 'uniqueItems': True},
+    'spec': string,
+    '$ref': {**uri, 'description': 'Location of the annotation content in the declared format.'},
+}, ['format'])
+doc['not'] = {'required': ['spec', '$ref']}
 source = closed({
     'name': string,
     'id': string,

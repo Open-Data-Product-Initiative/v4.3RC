@@ -1182,9 +1182,18 @@ $defs:
         minItems: 1
         uniqueItems: true
       spec: *id001
+      $ref:
+        type: string
+        format: uri-reference
+        minLength: 1
+        description: Location of the annotation content in the declared format.
     required:
     - format
     additionalProperties: false
+    not:
+      required:
+      - spec
+      - $ref
   SemanticProfile:
     oneOf:
     - $ref: '#/$defs/SemanticDocument'

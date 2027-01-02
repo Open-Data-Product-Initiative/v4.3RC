@@ -123,12 +123,24 @@
         "spec": {
           "type": "string",
           "minLength": 1
+        },
+        "$ref": {
+          "type": "string",
+          "format": "uri-reference",
+          "minLength": 1,
+          "description": "Location of the annotation content in the declared format."
         }
       },
       "required": [
         "format"
       ],
-      "additionalProperties": false
+      "additionalProperties": false,
+      "not": {
+        "required": [
+          "spec",
+          "$ref"
+        ]
+      }
     },
     "SemanticProfile": {
       "oneOf": [
