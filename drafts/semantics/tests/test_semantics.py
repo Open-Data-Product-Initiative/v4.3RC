@@ -232,6 +232,21 @@ class SemanticsTests(unittest.TestCase):
         self.sem['payloads']['default']['format'] = 'application/example'
         self.assertTrue(self.check()[0])
 
+    def test_payload_annotation_version_uses_semver(self):
+        collection = Draft202012Validator(json.loads((HERE / 'schema/semantics.json').read_text()))
+        standalone = Draft202012Validator(json.loads((HERE / 'schema/payload-profile.json').read_text()))
+        product_schema = Draft202012Validator(validator.SCHEMA)
+        valid = ('0.0.0', '2.1.0', '1.0.0-0', '1.0.0-01a', '1.0.0+007', '2.1.0-rc.1+build.7')
+        invalid = ('', '2.1', 'v2.1.0', '01.0.0', '1.00.0', '1.0.01', '1.0.0-01',
+                   '1.0.0-rc..1', '1.0.0+', '1.0.0\n', '1.0.١', 1, None)
+        for version in (*valid, *invalid):
+            profile = {'$ref': './transactions.ttl', 'version': version}
+            semantics = {'payloads': {'default': {'$ref': './default.ttl'}, 'transactions': profile}}
+            product = {**self.product, 'product': {'semantics': semantics}}
+            with self.subTest(version=version):
+                for schema, value in ((standalone, profile), (collection, semantics), (product_schema, product)):
+                    self.assertEqual(schema.is_valid(value), version in valid)
+
     def test_direct_turtle_reference_and_malformed_turtle(self):
         self.assertEqual(self.check()[0], [])
         (self.root / 'examples/semantics/transactions.ttl').write_text('invalid turtle ;')
@@ -239,7 +254,7 @@ class SemanticsTests(unittest.TestCase):
 
     def test_annotation_reference_in_external_profile_uses_declared_format_and_base(self):
         profile = self.sem_path.parent / 'account-profile.yaml'
-        payload = {'format': 'text/turtle', 'version': '2.1', '$ref': './annotation.data'}
+        payload = {'format': 'text/turtle', 'version': '2.1.0', '$ref': './annotation.data'}
         profile.write_text(yaml.safe_dump(payload))
         annotation = profile.parent / 'annotation.data'
         annotation.write_text('<urn:tx> <urn:kind> <urn:transaction> .')
@@ -265,7 +280,7 @@ class SemanticsTests(unittest.TestCase):
     def test_all_schema_entry_points_reject_two_content_locations(self):
         inline = {'format': 'application/ld+json', 'spec': '{}'}
         external = {'format': 'application/ld+json', '$ref': 'annotations/transactions.jsonld',
-                    'version': '2.1', 'description': 'Posted transactions.'}
+                    'version': '2.1.0', 'description': 'Posted transactions.'}
         def validate_entry_points(profile):
             semantics = {'payloads': {'default': profile}}
             product = {**self.product, 'product': {'semantics': semantics}}
@@ -398,7 +413,7 @@ class SemanticsTests(unittest.TestCase):
 
     def test_assessed_external_profile_resolves_relative_annotation(self):
         profile = self.root / 'examples/semantics/assessed-profile.yaml'
-        profile.write_text(yaml.safe_dump({'format': 'text/turtle', '$ref': './transactions.ttl', 'version': '1.0',
+        profile.write_text(yaml.safe_dump({'format': 'text/turtle', '$ref': './transactions.ttl', 'version': '1.0.0',
                                            'assessment': {'coverage': 80}}))
         self.sem['payloads']['transactions'] = {'$ref': './assessed-profile.yaml'}
         self.assertEqual(self.check()[0], [])

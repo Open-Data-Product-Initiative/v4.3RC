@@ -7,12 +7,12 @@ payloads:
     $ref: ./account-profile.yaml
   transactions:
     format: text/turtle
-    version: '2.1'
+    version: '2.1.0'
     description: Glossary mappings for posted transactions.
     $ref: ./transactions.ttl
   weather-observation:
     format: text/turtle
     $ref: https://example.org/semantics/weather-observation.ttl
-    version: '1.0'
+    version: '1.0.0'
     assessment:
       $ref: https://example.org/reports/weather-observation.json
