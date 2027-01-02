@@ -251,7 +251,9 @@ class AssessmentReportTests(unittest.TestCase):
                              ['# Semantics'])
             self.assertIn('## Object attributes\n', semantics)
             self.assertIn('schema/assessment-report.json', semantics)
-            self.assertIn('semantics-examples/assessment-report.json', semantics)
+            self.assertIn('/faq/semantics.md#interoperable-assessment-report-profile)', semantics)
+            self.assertEqual([line for line in semantics.splitlines() if line.startswith('## ')],
+                             ['## Object attributes', '## Assessment'])
             self.assertNotIn('  - assessment-methods', (staged / 'source/index.html.md').read_text())
 
     def test_process_stages_capture_inputs_and_intermediate_results(self):

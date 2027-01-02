@@ -14,17 +14,8 @@ The release candidate proposes `FLUID` as a contract type, an optional `scope` o
 
 An optional [payload assessment](data-semantics.md#assessment) uses a payload profile wrapper with an `artifact` document or standalone reference and separate `assessment`. `artifactVersion` can identify the version of a referenced artifact. Scores are method-specific and do not imply semantic correctness, review or approval. The checker validates the assessment envelope and compares versions when both are inline; it does not verify assessment claims, reports, scope or the version of referenced artifacts.
 
-An optional interoperable assessment report development profile is defined by
-[`schema/assessment-report.json`](schema/assessment-report.json), the
-[field-coverage method](methods/field-coverage-v1.md), and an
-[illustrative report](examples/assessment-report.json). The profile and method
-are ODPS draft proposals, not published standards; other assessment reports
-remain valid. The report records context sources and ordered process phases,
-including per-field inputs, searches, candidate identifiers, model suggestions
-and outcomes when available. Sensitive details may be explicitly redacted.
-The profile also accepts SDK Semantics lexical matching metadata and
-source-specific candidate evidence. These scores do not prove semantic
-correctness or review.
+The [Knowledge Base report guide](https://github.com/Open-Data-Product-Initiative/odps-knowledge-base/blob/02b6d8622952f35adfd9cbb3049d6b2a3d5f104b/faq/semantics.md#interoperable-assessment-report-profile) documents the optional [RC report schema](schema/assessment-report.json), its fields, and a worked example.
+
 Validate the profile's structure and counts locally with
 `python3 drafts/semantics/assessment_report.py drafts/semantics/examples/assessment-report.json`.
 Install the declared `requirements-dev.txt` dependencies, including

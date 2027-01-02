@@ -56,7 +56,7 @@ product:
 | **payloads.default.confidenceMethod** | string | `exact`, `normalized-levenshtein`, `jaro-winkler`, `jaccard`, `mixed` | Optional. Identifies the method used to score labels in the artifact. |
 | **payloads.default.assessment** | object | — | Optional. Holds the [assessment fields](#assessment) for this payload, including the matching method, coverage, and mapping confidence. |
 | **payloads.default.report** | object | — | Optional. A standalone `$ref` links to detailed assessment evidence. |
-| **payloads.default.report.$ref** | string | Nonempty URI-reference | <a id="assessment-report"></a><a id="interoperable-assessment-report-profile"></a><a id="field-and-candidate-scores"></a>Required when `report` is present. Points to detailed evidence for the assessment. [Report schema](schema/assessment-report.json) · [Example report](semantics-examples/assessment-report.json). |
+| **payloads.default.report.$ref** | string | Nonempty URI-reference | <a id="assessment-report"></a><a id="interoperable-assessment-report-profile"></a><a id="field-and-candidate-scores"></a>Required when `report` is present. Identifies the report document. [RC report schema](schema/assessment-report.json) · [Report format and example in the Knowledge Base](https://github.com/Open-Data-Product-Initiative/odps-knowledge-base/blob/02b6d8622952f35adfd9cbb3049d6b2a3d5f104b/faq/semantics.md#interoperable-assessment-report-profile). |
 
 ## Assessment
 
