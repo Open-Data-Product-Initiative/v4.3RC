@@ -2,7 +2,7 @@
 
 The Open Data Product Specification (ODPS) is a vendor-neutral, open-source metadata model for describing a data product in machine-readable form. A product definition tells consumers what the product offers, how to access it, and which contracts, quality rules and service levels apply. ODPS draws on existing standards such as Schema.org and practices such as Data Mesh. [About ODPS](https://opendataproducts.org/)
 
-**ODPS 4.3 RC adds payload semantics.** A publisher can describe the fields an interface delivers in `product.semantics.payloads.default`. Use another named profile when the product delivers a different payload. [Data Semantics](#data-semantics)
+**ODPS 4.3 RC adds payload semantics.** A publisher can describe the fields an interface delivers in `product.semantics.payloads.default`. Use another named profile when the product delivers a different payload. [Payload semantics](#payload-semantics)
 
 **ODPS 4.3 RC extends the named Contract profiles introduced in 4.2.** A product can list FLUID alongside ODCS and DCS contracts. Each profile can identify its scope as `data` or `product` and link to a build artifact with an optional checksum. An inline collection requires a `default` profile. A Data Access profile can reference the contract associated with its interface. When migrating from 4.2, rename `contractVersion` to `version` and `contractURL` to `url` in each ODPS Contract profile, including profiles maintained in external files. [Contracts](#contracts)
 

@@ -34,9 +34,9 @@ class AssessmentReportTests(unittest.TestCase):
         self.assertTrue((EXAMPLE.parent / self.report['artifact']['reference']).is_file())
 
     def test_method_options_are_listed_in_each_attribute_row(self):
-        rows = (HERE / 'assessment-methods.md').read_text().splitlines()
+        rows = (HERE / 'data-semantics.md').read_text().splitlines()
         methods = self.schema['$defs']['matchingMethod']['enum']
-        for attribute in ('method', 'confidenceMethod'):
+        for attribute in ('assessment.method', 'confidenceMethod'):
             with self.subTest(attribute=attribute):
                 row, = [line for line in rows if line.startswith(f'| **{attribute}** |')]
                 options = row.split('|')[3]
@@ -228,11 +228,12 @@ class AssessmentReportTests(unittest.TestCase):
             self.assertTrue((staged / 'source/semantics-examples' / self.report['artifact']['reference']).is_file())
             self.assertTrue((staged / 'source/semantics-examples/weather-semantics.json').is_file())
             semantics = (staged / 'source/includes/_semantics.md').read_text()
-            appendix = (staged / 'source/includes/_assessment-methods.md').read_text()
-            self.assertIn('(#payload-semantics-assessment)', semantics)
-            self.assertIn('## Payload semantics assessment', appendix)
-            self.assertIn('schema/assessment-report.json', appendix)
-            self.assertIn('semantics-examples/assessment-report.json', appendix)
+            self.assertEqual([line for line in semantics.splitlines() if line.startswith('# ')],
+                             ['# Payload semantics'])
+            self.assertIn('## Assessment\n', semantics)
+            self.assertIn('schema/assessment-report.json', semantics)
+            self.assertIn('semantics-examples/assessment-report.json', semantics)
+            self.assertNotIn('  - assessment-methods', (staged / 'source/index.html.md').read_text())
 
     def test_process_stages_capture_inputs_and_intermediate_results(self):
         phases = self.report['process']['phases']
