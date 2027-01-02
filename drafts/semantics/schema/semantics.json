@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "ODPS 4.3 RC payload semantics collection",
+  "title": "ODPS 4.3 RC Semantics object",
   "type": "object",
   "properties": {
     "generatedAt": {

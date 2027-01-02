@@ -1,6 +1,6 @@
 # ODPS v4.3 RC
 
-This release candidate adds Data Semantics and extends Contract profiles. Product documents use `version: "4.3"`. The schema URLs in the examples are illustrative.
+This release candidate adds the Semantics object and extends Contract profiles. Product documents use `version: "4.3"`. The schema URLs in the examples are illustrative.
 
 ## Contract profiles
 
@@ -8,7 +8,7 @@ The release candidate proposes `FLUID` as a contract type, an optional `scope` o
 
 ## Purpose and scope
 
-**Data Semantics** is a top-level product component, alongside Data Access and Data SLA. `product.semantics` optionally identifies semantic descriptions of the payloads it delivers. A profile declaring `format` can carry annotation text in `spec` or identify the annotation file with `$ref`. The two properties are mutually exclusive. Omit both for metadata alone. A standalone `$ref` can instead point to a semantic document or a complete ODPS profile. The format is one of the media types listed in this specification and enforced by the schema. Optional `version` identifies the semantic document, not the product, vocabulary or source system. Neither syntax validity nor a source reference proves semantic correctness, review or approval.
+**Semantics** is a top-level product component, alongside Data Access and Data SLA. `product.semantics` optionally identifies semantic descriptions of the payloads it delivers. A profile declaring `format` can carry annotation text in `spec` or identify the annotation file with `$ref`. The two properties are mutually exclusive. Omit both for metadata alone. A standalone `$ref` can instead point to a semantic document or a complete ODPS profile. The format is one of the media types listed in this specification and enforced by the schema. Optional `version` identifies the semantic document, not the product, vocabulary or source system. Neither syntax validity nor a source reference proves semantic correctness, review or approval.
 
 `product.semantics.sources` is an optional, nonempty list of service objects. Each service requires `name` and `url`. It may also specify `id`, `type`, `apiURL` and `description`. A document's optional, nonempty `sources` array names the source systems used for it. A reference uses the service name by default, or its `id` when supplied. These references must be unique within the semantics object. They are not an exhaustive vocabulary inventory or a claim about every statement. Do not put credentials or sensitive sample data in metadata. A semantics object requires `payloads.default`, including after external resolution. Sources are optional.
 
