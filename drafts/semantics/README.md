@@ -14,7 +14,7 @@ The release candidate proposes `FLUID` as a contract type, an optional `scope` o
 
 An optional [payload assessment](data-semantics.md#assessment) sits beside the inline `spec` or annotation file `$ref`. Use `version` for the annotation version. Supply an inline summary or use `assessment.$ref` to link the report. The payload’s `method` records the matching algorithm used to create its annotation.
 
-The [Knowledge Base report guide](https://github.com/Open-Data-Product-Initiative/odps-knowledge-base/blob/cb44fe56f10b08a9fad74a271dc956b68ffa09d8/faq/semantics.md#interoperable-assessment-report-profile) documents the optional [RC report schema](schema/assessment-report.json), its fields, and a worked example.
+The [Knowledge Base report guide](https://github.com/Open-Data-Product-Initiative/odps-knowledge-base/blob/084e0e4251006757b5c2f40055853c5de40b42c5/faq/semantics.md#interoperable-assessment-report-profile) documents the optional [RC report schema](schema/assessment-report.json), its fields, and a worked example.
 
 Validate the profile's structure and counts locally with
 `python3 drafts/semantics/assessment_report.py drafts/semantics/examples/assessment-report.json`.
