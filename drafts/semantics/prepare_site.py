@@ -39,9 +39,8 @@ contracts = contracts.replace('(examples/', '(semantics-examples/')
 shutil.copyfile(DRAFT / 'migration-4.2-to-4.3.md', SOURCE / 'includes/_migration43.md')
 access = SOURCE / 'includes/_dataaccess.md'
 access_text = access.read_text(encoding='utf-8').replace('Data Contract profile', 'Contract profile').replace('Data Contract object', 'Contract object')
-binding_row = '| **semantics** | object | profile reference or bindings | Optional. Selects the semantic description of the payload delivered by this interface. [Data Access bindings](#data-access-bindings) |'
-bindings = (DRAFT / 'access-semantics.md').read_text(encoding='utf-8')
-access.write_text(access_text.rstrip() + '\n' + binding_row + '\n\n' + bindings, encoding='utf-8')
+semantics_row = '| **semantics** | string | Name in `product.semantics.payloads` | Optional. Identifies the payload delivered by this interface, for example `semantics: transactions`. The name must match exactly. [Payload semantics](#payload-semantics) |'
+access.write_text(access_text.rstrip() + '\n' + semantics_row + '\n', encoding='utf-8')
 for name in ('odps.json', 'odps.yaml', 'semantics.json', 'payload-profile.json', 'assessment-report.json'):
     shutil.copyfile(DRAFT / 'schema' / name, SOURCE / 'schema' / name)
 shutil.copytree(DRAFT / 'examples', SOURCE / 'semantics-examples', dirs_exist_ok=True)

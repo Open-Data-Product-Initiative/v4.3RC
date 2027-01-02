@@ -8,15 +8,8 @@ product:
       outputPortType: API
       format: JSON
       specsURL: https://example.org/openapi.yaml
-      semantics:
-        bindings:
-          - operationId: getAccount
-            status: '200'
-            mediaType: application/json
-            semantics:
-              $ref: '#/product/semantics/payloads/default'
-          - operationId: listTransactions
-            status: '200'
-            mediaType: application/json
-            semantics:
-              $ref: '#/product/semantics/payloads/transactions'
+      semantics: default
+    transactionExport:
+      outputPortType: file
+      format: CSV
+      semantics: transactions

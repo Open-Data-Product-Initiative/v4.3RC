@@ -37,6 +37,8 @@ contract:
 
 ### Updating an earlier 4.3 Semantics draft
 
+Replace an access item's earlier `semantics.$ref` with the payload profile name. For example, a reference to `#/product/semantics/payloads/transactions` becomes `semantics: transactions`. Remove operation-level `bindings`. If an interface delivers several distinct payloads, omit the optional attribute or describe each separately addressable interface in its own access item.
+
 Earlier drafts allowed `productSemantics`. Remove that field from inline and external semantics objects. Keep product-wide descriptions in the product metadata or its linked documentation. Move a description to `payloads.default` only if it describes the delivered payload. Omit `semantics` when there is no payload description.
 
 Convert each named entry in `product.semantics.sources` to a list item. Include its `name` and `url`, adding the service URL if the earlier entry omitted it. Update document source references to use the service name, or set the optional `id` to the former map key to preserve existing references.

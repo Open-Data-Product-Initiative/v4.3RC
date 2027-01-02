@@ -162,9 +162,9 @@ class ContractsDraftTests(unittest.TestCase):
         doc['product']['dataAccess']['default']['contract']['scope'] = 'data'
         self.assertFalse(self.validator.is_valid(doc))
 
-    def test_semantics_remains_available(self):
+    def test_access_selects_product_semantics_by_name(self):
         self.assertIn('semantics', self.schema['properties']['product']['properties'])
-        self.assertIn('semantics', self.schema['$defs']['DataAccessItem']['properties'])
+        self.assertEqual('string', self.schema['$defs']['DataAccessItem']['properties']['semantics']['type'])
         self.assertIn('SemanticObject', self.schema['$defs'])
 
     def test_site_stages_contract_spec_and_examples(self):
@@ -203,7 +203,10 @@ class ContractsDraftTests(unittest.TestCase):
             self.assertTrue((staged / 'source/semantics-examples/contract-build-profiles.yaml').is_file())
             self.assertTrue((staged / 'source/semantics-examples/fluid-and-odcs.yaml').is_file())
             self.assertTrue((staged / 'source/semantics-examples/contracts/contract-profiles.yml').is_file())
-            self.assertIn('Contract profile', (staged / 'source/includes/_dataaccess.md').read_text())
+            access_page = (staged / 'source/includes/_dataaccess.md').read_text()
+            self.assertIn('Contract profile', access_page)
+            self.assertNotIn('## Data Access bindings', access_page)
+            self.assertIn('| **semantics** | string | Name in `product.semantics.payloads` |', access_page)
 
     def test_contract_schema_keeps_existing_profile_fields(self):
         old = self.baseline['$defs']['Contract']['properties']

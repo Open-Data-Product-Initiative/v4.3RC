@@ -101,10 +101,22 @@ def check(path):
             base, document, stack = target, target_doc, stack + (marker,)
         return value, base, document
     product = root.get('product', {})
+    selected_profiles = {}
+    if 'dataAccess' in product:
+        access, access_base, access_doc = resolve(product['dataAccess'], path, root)
+        if access is not None:
+            shape(access, 'DataAccess')
+            if errors:
+                return errors, unchecked
+            for name, entry in access.items():
+                item, _, _ = resolve(entry, access_base, access_doc)
+                if item is not None:
+                    shape(item, 'DataAccessItem')
+                    if isinstance(item, dict) and isinstance(item.get('semantics'), str):
+                        selected_profiles[name] = item['semantics']
     if 'semantics' not in product:
-        access = product.get('dataAccess', {})
-        if isinstance(access, dict) and any(isinstance(item, dict) and 'semantics' in item for item in access.values()):
-            errors.append('dataAccess semantics binding requires product.semantics payloads')
+        for name in selected_profiles:
+            errors.append(f'dataAccess.{name}.semantics requires product.semantics.payloads')
         return errors, unchecked
     sem, sem_base, sem_doc = resolve(product['semantics'], path, root)
     if sem is None:
@@ -117,6 +129,9 @@ def check(path):
     if len(sources) != len(entries):
         errors.append('duplicate semantic source reference')
     profiles = sem['payloads']
+    for name, selected in selected_profiles.items():
+        if selected not in profiles:
+            errors.append(f'dataAccess.{name}.semantics: unknown payload profile {selected!r}')
     def parse_content(content, fmt, label):
         if fmt != "text/turtle":
             unchecked.append(f"{label}: content parsing not performed ({fmt})")
@@ -167,42 +182,6 @@ def check(path):
             unchecked.append(f'{label}: semantic content not provided')
     for name, value in profiles.items():
         document(value, sem_base, sem_doc, f'payload {name}', payload=True)
-    access = product.get('dataAccess', {})
-    if '$ref' in access:
-        unchecked.append('external dataAccess package bindings not checked')
-    else:
-        for name, item in access.items():
-            if '$ref' in item:
-                unchecked.append(f'external dataAccess profile {name} bindings not checked')
-                continue
-            value = item.get('semantics')
-            if not value:
-                continue
-            entries = [value] if '$ref' in value else value['bindings']
-            if '$ref' not in value:
-                unchecked.append(f'dataAccess {name}: operation selectors not checked against API specification')
-            seen = set()
-            for entry in entries:
-                target = entry['$ref'] if '$ref' in entry else entry['semantics']['$ref']
-                if '$ref' not in entry:
-                    key = (entry['operationId'], entry.get('status'), entry.get('mediaType'))
-                    for previous in seen:
-                        if all(a == b or a is None or b is None for a, b in zip(key, previous)):
-                            errors.append(f'dataAccess {name}: overlapping bindings {previous} and {key}')
-                    seen.add(key)
-                prefix = '#/product/semantics/payloads/'
-                if not target.startswith(prefix):
-                    errors.append(f'dataAccess {name}: binding must target a named payload profile')
-                    continue
-                try:
-                    token = unquote(target[len(prefix):])
-                    if '/' in token or re.search(r'~(?![01])', token):
-                        raise ValueError('invalid profile pointer')
-                    key = token.replace('~1', '/').replace('~0', '~')
-                    if key not in profiles:
-                        raise ValueError('profile not found')
-                except ValueError as exc:
-                    errors.append(f'dataAccess {name}: {target}: {exc}')
     return errors, unchecked
 
 
