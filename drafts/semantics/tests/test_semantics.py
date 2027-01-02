@@ -35,9 +35,7 @@ class SemanticsTests(unittest.TestCase):
         return validator.check(self.path)
 
     def test_example_resolves_external_semantics_and_profile(self):
-        errors, unchecked = self.check()
-        self.assertEqual(errors, [])
-        self.assertTrue(any('operation selectors not checked' in x for x in unchecked))
+        self.assertEqual(self.check()[0], [])
 
     def test_schema_representations_match(self):
         self.assertEqual(json.loads((HERE / 'schema/odps.json').read_text()), yaml.safe_load((HERE / 'schema/odps.yaml').read_text()))
@@ -101,10 +99,9 @@ class SemanticsTests(unittest.TestCase):
         self.product = base
         self.assertEqual(self.check()[0], [])
 
-    def test_default_payload_and_single_binding(self):
+    def test_payloads_work_with_or_without_access_profiles(self):
+        self.assertEqual(self.check()[0], [])
         self.product['product'].pop('dataAccess')
-        self.sem['payloads'] = {'default': {'format': 'text/turtle', 'spec': '@prefix ex: <https://example.org/> .'}}
-        self.product['product']['dataAccess'] = {'default': {'outputPortType': 'API', 'semantics': {'$ref': '#/product/semantics/payloads/default'}}}
         self.assertEqual(self.check()[0], [])
 
     def test_invalid_shapes(self):
@@ -149,13 +146,12 @@ class SemanticsTests(unittest.TestCase):
                 self.sem['sources'] = sources
                 self.assertTrue(self.check()[0])
 
-    def test_unknown_source_missing_artifact_and_target(self):
+    def test_unknown_source_and_missing_artifact(self):
         self.sem['payloads']['default'] = yaml.safe_load((self.sem_path.parent / 'account-profile.yaml').read_text())
         self.sem['payloads']['default']['sources'] = ['unknown']
         self.sem['payloads']['transactions']['$ref'] = 'missing.ttl'
-        self.product['product']['dataAccess']['default']['semantics']['bindings'][0]['semantics']['$ref'] = '#/product/semantics/payloads/missing'
         errors, _ = self.check()
-        for phrase in ('unknown source', 'cannot read semantic artifact', 'profile not found'):
+        for phrase in ('unknown source', 'cannot read semantic artifact'):
             self.assertTrue(any(phrase in e for e in errors), errors)
 
     def test_spec_is_optional_and_content_not_checked(self):
@@ -248,16 +244,50 @@ class SemanticsTests(unittest.TestCase):
         self.assertEqual(errors, [])
         self.assertTrue(any('remote reference' in x for x in unchecked))
 
-    def test_overlapping_operation_selectors_rejected(self):
-        bindings = self.product['product']['dataAccess']['default']['semantics']['bindings']
-        duplicate = copy.deepcopy(bindings[0])
-        duplicate.pop('status')
-        bindings.append(duplicate)
-        self.assertTrue(any('overlapping' in e for e in self.check()[0]))
+    def test_access_selects_existing_payload_by_exact_name(self):
+        access = self.product['product']['dataAccess']
+        self.assertEqual(access['default']['semantics'], 'default')
+        self.assertEqual(access['transactionExport']['semantics'], 'transactions')
+        self.assertEqual(self.check()[0], [])
+        access['default']['semantics'] = 'transactions'
+        self.assertEqual(self.check()[0], [])
+        access['default']['semantics'] = 'Transactions'
+        self.assertIn("dataAccess.default.semantics: unknown payload profile 'Transactions'", self.check()[0])
+        del self.product['product']['semantics']
+        self.assertIn('dataAccess.default.semantics requires product.semantics.payloads', self.check()[0])
 
-    def test_no_semantics_with_binding_fails(self):
-        self.product['product'].pop('semantics')
-        self.assertTrue(any('requires product.semantics' in e for e in self.check()[0]))
+    def test_external_access_item_selects_payload_in_product(self):
+        folder = self.path.parent / 'access'
+        folder.mkdir()
+        (folder / 'profiles.yaml').write_text('default: {$ref: ./export.yaml}')
+        self.product['product']['dataAccess'] = {'$ref': './access/profiles.yaml'}
+        item = folder / 'export.yaml'
+        item.write_text('outputPortType: file\nsemantics: transactions\n')
+        self.assertEqual(self.check()[0], [])
+        item.write_text('outputPortType: file\nsemantics: missing\n')
+        self.assertIn("dataAccess.default.semantics: unknown payload profile 'missing'", self.check()[0])
+        self.product['product']['semantics'] = {'$ref': 'https://example.org/profiles.yaml'}
+        errors, unchecked = self.check()
+        self.assertEqual(errors, [])
+        self.assertIn('remote reference not checked: https://example.org/profiles.yaml', unchecked)
+
+    def test_access_profiles_reject_invalid_selections(self):
+        schema = Draft202012Validator(validator.SCHEMA)
+        target = {'$ref': '#/product/semantics/payloads/default'}
+        selectors = {'bindings': [{'operationId': 'getAccount', 'semantics': target}]}
+        for with_payloads in (True, False):
+            product = copy.deepcopy(self.product)
+            if not with_payloads:
+                del product['product']['semantics']
+            access = product['product']['dataAccess']
+            for name in ('default', 'transactions'):
+                access[name] = {'outputPortType': 'API', 'vendorExtension': 'example'}
+                self.assertTrue(schema.is_valid(product))
+                for old_value in (target, selectors, '', ['default'], None):
+                    with self.subTest(with_payloads=with_payloads, name=name, value=old_value):
+                        access[name]['semantics'] = old_value
+                        self.assertFalse(schema.is_valid(product))
+                del access[name]['semantics']
 
     def test_assessment_scores_and_optional_values(self):
         wrapper = {'artifact': {'$ref': './transactions.ttl'}, 'assessment': {}}
