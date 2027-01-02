@@ -37,7 +37,7 @@ contracts = contracts.replace('(examples/', '(semantics-examples/')
 shutil.copyfile(DRAFT / 'migration-4.2-to-4.3.md', SOURCE / 'includes/_migration43.md')
 access = SOURCE / 'includes/_dataaccess.md'
 access_text = access.read_text(encoding='utf-8').replace('Data Contract profile', 'Contract profile').replace('Data Contract object', 'Contract object')
-semantics_row = """| **semantics** | string | `#/product/semantics/payloads/<profile>` | Optional. Path to the payload profile this interface delivers. Quote the value in YAML, for example `semantics: '#/product/semantics/payloads/transactions'`. [Data Semantics](#data-semantics) |"""
+semantics_row = """| **semantics** | string | `#/product/semantics/payloads/<profile>` | Optional. Path from the product document root to the payload profile this interface delivers, even when the access item or Semantics collection is stored separately. Quote the value in YAML, for example `semantics: '#/product/semantics/payloads/transactions'`. [Data Semantics](#data-semantics) |"""
 access.write_text(access_text.rstrip() + '\n' + semantics_row + '\n', encoding='utf-8')
 for name in ('odps.json', 'odps.yaml', 'semantics.json', 'payload-profile.json', 'assessment-report.json'):
     shutil.copyfile(DRAFT / 'schema' / name, SOURCE / 'schema' / name)
