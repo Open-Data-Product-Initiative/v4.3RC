@@ -11,6 +11,8 @@ The optional `product.semantics` object can be defined inline or referenced as a
 - **`sources`** (optional) lists shared vocabularies or repositories. Each entry has a `name` and a `url`.
 - **`generatedAt`** (optional) records when the Semantics collection was generated.
 
+![Inline product.semantics contains required payloads and optional sources and generatedAt. Each payload profile can include an annotation and an optional assessment.](images/data-semantics-structure.png)
+
 Within a payload profile, supply the annotation inline with `spec` or point to its file with `$ref`. An optional `assessment` holds a summary or links to a report through `assessment.$ref`. Each Data Access item can point to the profile for the payload it delivers.
 
 [Worked example in the Knowledge Base: define a payload profile and select it from Data Access](https://github.com/Open-Data-Product-Initiative/odps-knowledge-base/blob/36814b910243edef9f32cf7710613536a2ccdd97/faq/semantics.md#define-a-payload-profile-and-select-it-from-data-access)

@@ -1,0 +1,31 @@
+---
+config:
+  theme: base
+  themeVariables:
+    fontFamily: Helvetica, Arial, sans-serif
+    fontSize: 18px
+    lineColor: '#587085'
+  flowchart:
+    curve: linear
+    nodeSpacing: 18
+    rankSpacing: 28
+---
+flowchart TB
+    root("product.semantics")
+    sources("sources<br/>Optional")
+    payloads("payloads<br/>Required")
+    timestamp("generatedAt<br/>Optional")
+    profile("Each profile")
+    annotation("Annotation<br/>spec or $ref")
+    assessment("assessment<br/>Optional")
+
+    root --- sources & payloads & timestamp
+    payloads --- profile
+    profile --- annotation & assessment
+
+    classDef root fill:#20394d,color:#ffffff,stroke:#20394d
+    classDef field fill:#edf5f8,color:#162c3c,stroke:#637e90
+    classDef detail fill:#ffffff,color:#162c3c,stroke:#637e90
+    class root root
+    class payloads,sources,timestamp field
+    class profile,annotation,assessment detail
