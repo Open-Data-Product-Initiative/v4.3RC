@@ -71,6 +71,17 @@ class SemanticsTests(unittest.TestCase):
         self.assertCountEqual([value.strip() for value in options.split(',')],
                               [f'`{media_type}`' for media_type in formats])
 
+    def test_assessment_example_is_nested_in_a_valid_semantics_object(self):
+        docs = (HERE / 'data-semantics.md').read_text()
+        section = docs.split('## Assessment\n', 1)[1]
+        snippet = yaml.safe_load(re.search(r'```yaml\n(.*?)```', section, re.S)[1])
+        semantics = snippet['product']['semantics']
+        schema = json.loads((HERE / 'schema/semantics.json').read_text())
+        Draft202012Validator(schema).validate(semantics)
+        assessment = semantics['payloads']['default']['assessment']
+        self.assertIn('method', assessment)
+        self.assertIn('mappingConfidence', assessment)
+
     def test_sdk_generated_semantics_profile_and_assessment_wrapper(self):
         # Captured from the SDK Semantics exporter with stubbed vocabulary search.
         snippet = json.loads((HERE / 'tests/fixtures/sdk-semantics-snippet.json').read_text())
