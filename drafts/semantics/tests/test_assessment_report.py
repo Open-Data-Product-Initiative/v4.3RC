@@ -56,19 +56,16 @@ class AssessmentReportTests(unittest.TestCase):
         children = [prefix + '.' + name for name in defs['SemanticAssessment']['properties']]
         children.append(prefix + '.$ref')
         expected.update(children)
-        main, schemas = doc.split('## Assessment schemas\n')
+        main, schemas = doc.split('## Annotation schemas\n')
         rows = re.findall(r'^\| \*\*([^*]+)\*\* \|', main, re.M)
         self.assertCountEqual(rows, expected)
         first_child = rows.index(prefix) + 1
         self.assertCountEqual(rows[first_child:first_child + len(children)], children)
         for section in (main, schemas):
             self.assertEqual(len(re.findall(r'(?m)(?:^\|[^\n]*\n)+', section)), 1)
-        for name in (prefix, prefix + '.$ref'):
-            row, = [line for line in main.splitlines() if line.startswith(f'| **{name}** |')]
-            self.assertIn('(#assessment-schemas)', row)
-        self.assertIn('[Payload profile schema](schema/payload-profile.json)', schemas)
-        self.assertIn('[Assessment report schema](schema/assessment-report.json)', schemas)
-        self.assertIn('[Example report](semantics-examples/assessment-report.json)', schemas)
+        report_row, = [line for line in main.splitlines() if line.startswith(f'| **{prefix}.$ref** |')]
+        self.assertIn('(schema/assessment-report.json)', report_row)
+        self.assertIn('(semantics-examples/assessment-report.json)', report_row)
         self.assertIn('<a id="assessment"></a>', doc)
 
     def test_matching_methods_in_product_and_report(self):
@@ -264,7 +261,7 @@ class AssessmentReportTests(unittest.TestCase):
             self.assertIn('schema/assessment-report.json', semantics)
             self.assertIn('/faq/semantics.md#interoperable-assessment-report-profile)', semantics)
             self.assertEqual([line for line in semantics.splitlines() if line.startswith('## ')],
-                             ['## Object attributes', '## Assessment schemas'])
+                             ['## Object attributes', '## Annotation schemas'])
             self.assertNotIn('  - assessment-methods', (staged / 'source/index.html.md').read_text())
 
     def test_process_stages_capture_inputs_and_intermediate_results(self):

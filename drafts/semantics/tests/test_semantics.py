@@ -68,10 +68,25 @@ class SemanticsTests(unittest.TestCase):
         formats = profile['$defs']['SemanticDocument']['properties']['format']['enum']
         format_row, = [line for line in docs.splitlines() if line.startswith('| **payloads.{profile}.format** |')]
         options, description = format_row.split('|')[3:5]
-        for schema_link in ('[mapping-schema]', '[field-schema]', '[mapping-shapes]'):
-            self.assertIn(schema_link, description)
+        self.assertIn('(#annotation-schemas)', description)
         self.assertCountEqual([value.strip() for value in options.split(',')],
                               [f'`{media_type}`' for media_type in formats])
+
+    def test_annotation_schema_table_matches_export_formats(self):
+        main, section = (HERE / 'data-semantics.md').read_text().split('## Annotation schemas\n')
+        for field in ('format', 'spec', '$ref'):
+            row, = [line for line in main.splitlines() if line.startswith(f'| **payloads.{{profile}}.{field}** |')]
+            self.assertIn('(#annotation-schemas)', row)
+        formats_by_schema = {}
+        for line in section.splitlines():
+            if line.startswith('|') and '`' in line:
+                _, _, media_types, link, _ = line.split('|')
+                schema_link, = re.findall(r'\]\[([^\]]+)\]', link)
+                formats_by_schema.setdefault(schema_link, []).extend(re.findall(r'`([^`]+)`', media_types))
+        self.assertCountEqual(formats_by_schema['mapping-schema'], ['application/json', 'application/yaml'])
+        self.assertEqual(formats_by_schema['field-schema'], ['application/json'])
+        formats = validator.SCHEMA['$defs']['PayloadSemanticDocument']['properties']['format']['enum']
+        self.assertCountEqual(formats_by_schema['mapping-shapes'], set(formats) - {'application/json', 'application/yaml'})
 
     def test_assessment_example_is_nested_in_a_valid_semantics_object(self):
         docs = (HERE / 'data-semantics.md').read_text()
