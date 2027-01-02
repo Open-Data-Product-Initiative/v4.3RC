@@ -37,37 +37,35 @@ class AssessmentReportTests(unittest.TestCase):
     def test_method_options_are_listed_in_each_attribute_row(self):
         rows = (HERE / 'data-semantics.md').read_text().splitlines()
         methods = self.schema['$defs']['matchingMethod']['enum']
-        for attribute, count in [('assessment.method', 1), ('confidenceMethod', 2)]:
+        for attribute in ('payloads.default.assessment.method', 'payloads.default.confidenceMethod',
+                          'assessment.method', 'confidenceMethod'):
             with self.subTest(attribute=attribute):
-                matches = [line for line in rows if line.startswith(f'| **{attribute}** |')]
-                self.assertEqual(len(matches), count)
-                for row in matches:
-                    options = row.split('|')[3]
-                    self.assertCountEqual([value.strip() for value in options.split(',')],
-                                          [f'`{method}`' for method in methods])
+                row, = [line for line in rows if line.startswith(f'| **{attribute}** |')]
+                options = row.split('|')[3]
+                self.assertCountEqual([value.strip() for value in options.split(',')],
+                                      [f'`{method}`' for method in methods])
 
     def test_semantics_attribute_tables_cover_the_schema(self):
         doc = (HERE / 'data-semantics.md').read_text()
+        semantics, report = doc.split('## Assessment report\n')
         collection = json.loads((HERE / 'schema/semantics.json').read_text())
         defs = collection['$defs']
-        wrapper = defs['PayloadSemanticProfile']['oneOf'][1]
-        expected = {
-            '# Payload semantics': set(collection['properties']) | {'semantics', 'payloads.default', '$ref'},
-            '## Semantic document fields': defs['SemanticDocument']['properties'],
-            '## Shared vocabulary sources': collection['properties']['sources']['items']['properties'],
-            '## Assessment': set(wrapper['properties']) | {'report.$ref'} | {
-                f'assessment.{key}' for key in defs['SemanticAssessment']['properties']},
-            '## Interoperable assessment report profile': self.schema['properties'],
-        }
-        for heading, properties in expected.items():
-            with self.subTest(heading=heading):
-                section = doc.split(heading + '\n', 1)[1].split('\n#', 1)[0]
-                rows = re.findall(r'^\| \*\*([^*]+)\*\* \|', section, re.M)
-                self.assertCountEqual(rows, list(properties))
+        expected = {'product.semantics', '$ref', 'payloads.default', 'payloads.default.report.$ref'}
+        expected.update(collection['properties'])
+        expected.update('sources[].' + key for key in collection['properties']['sources']['items']['properties'])
+        for schema in (defs['SemanticDocument'], defs['PayloadSemanticProfile']['oneOf'][1]):
+            expected.update('payloads.default.' + key for key in schema['properties'])
+        expected.update('payloads.default.assessment.' + key for key in defs['SemanticAssessment']['properties'])
+        self.assertCountEqual(re.findall(r'^\| \*\*([^*]+)\*\* \|', semantics, re.M), expected)
+        for section in (semantics, report):
+            # One uninterrupted Markdown table, including all attribute rows.
+            self.assertEqual(len(re.findall(r'(?m)(?:^\|[^\n]*\n)+', section)), 1)
+        report_rows = re.findall(r'^\| \*\*([^*]+)\*\* \|', report, re.M)
+        self.assertCountEqual([key for key in report_rows if '.' not in key], self.schema['properties'].keys())
 
     def test_report_scoring_rows_identify_the_schema_field(self):
         doc = (HERE / 'data-semantics.md').read_text()
-        section = doc.split('### Field and candidate scores\n', 1)[1]
+        section = doc.split('## Assessment report\n', 1)[1]
         paths = re.findall(r'^\| \*\*([^*]+)\*\* \|', section, re.M)
         self.assertIn('fields[].mapping.confidence', paths)
         self.assertIn('fields[].candidates[].confidence', paths)
@@ -267,8 +265,8 @@ class AssessmentReportTests(unittest.TestCase):
             self.assertTrue((staged / 'source/semantics-examples/weather-semantics.json').is_file())
             semantics = (staged / 'source/includes/_semantics.md').read_text()
             self.assertEqual([line for line in semantics.splitlines() if line.startswith('# ')],
-                             ['# Payload semantics'])
-            self.assertIn('## Assessment\n', semantics)
+                             ['# Semantics'])
+            self.assertIn('## Object attributes\n', semantics)
             self.assertIn('schema/assessment-report.json', semantics)
             self.assertIn('semantics-examples/assessment-report.json', semantics)
             self.assertNotIn('  - assessment-methods', (staged / 'source/index.html.md').read_text())

@@ -14,9 +14,9 @@ It is designed for **both open and commercial data products**, supporting intero
 
 ## What’s new in v4.3 RC
 
-### Data Semantics for payloads
+### Semantics
 
-The new, optional `product.semantics` section describes the fields a consumer receives in a payload. Publishers can embed a semantic document or reference one they already maintain. For example, an accounts product can use `payloads.default` for account records and `payloads.transactions` for posted transactions. [See the example product](drafts/semantics/examples/product.yaml) and [Data Semantics reference](drafts/semantics/data-semantics.md).
+The new, optional `product.semantics` section describes the fields a consumer receives in a payload. Publishers can embed a semantic document or reference one they already maintain. For example, an accounts product can use `payloads.default` for account records and `payloads.transactions` for posted transactions. [See the example product](drafts/semantics/examples/product.yaml) and [Semantics reference](drafts/semantics/data-semantics.md).
 
 ### FLUID support in Contracts
 

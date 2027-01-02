@@ -15,8 +15,8 @@ text = text[:intro_start] + introduction + text[intro_end:]
 text = text.replace('title: Open Data Product Specification 4.2 | Linux Foundation', 'title: Open Data Product Specification v4.3 RC | Linux Foundation')
 text = text.replace('  - dataaccess\n', '  - dataaccess\n  - semantics\n', 1)
 text = text.replace('  - migration\n', '  - migration43\n', 1)
-text = text.replace('content: ODPS 4.2 is the final specification for interoperable, machine-readable data product metadata.', 'content: ODPS v4.3 RC adds Data Semantics and extends Contract profiles.')
-text = text.replace('## Version 4.2\n\n> **Final release.** ODPS 4.2 defines the stable schemas, examples, migration guidance, and conformance fixtures for this version of the specification.', '## v4.3 RC\n\n> **Release candidate.** ODPS v4.3 RC adds Data Semantics and extends Contract profiles. [View the released 4.2 specification](https://opendataproducts.org/v4.2/).')
+text = text.replace('content: ODPS 4.2 is the final specification for interoperable, machine-readable data product metadata.', 'content: ODPS v4.3 RC adds the Semantics object and extends Contract profiles.')
+text = text.replace('## Version 4.2\n\n> **Final release.** ODPS 4.2 defines the stable schemas, examples, migration guidance, and conformance fixtures for this version of the specification.', '## v4.3 RC\n\n> **Release candidate.** ODPS v4.3 RC adds the Semantics object and extends Contract profiles. [View the released 4.2 specification](https://opendataproducts.org/v4.2/).')
 text = text.replace('https://opendataproducts.org/v4.2/schema/odps.yaml', 'schema/odps.yaml').replace('https://opendataproducts.org/v4.2/schema/odps.json', 'schema/odps.json')
 text = text.replace('Machine-readable ODPS 4.2 schema definition', 'ODPS v4.3 RC schema definition')
 text = text.replace('| Version source | <a href="https://github.com/Open-Data-Product-Initiative/v4.2">ODPS 4.2 on GitHub</a> | Authoritative source repository for ODPS 4.2 |', '| Release candidate source | <a href="https://github.com/Open-Data-Product-Initiative/v4.3RC">ODPS v4.3 RC on GitHub</a> | Source repository for the release candidate |')
@@ -26,7 +26,7 @@ index.write_text(text, encoding='utf-8')
 stylesheet = SOURCE / 'stylesheets/screen.css.scss'
 stylesheet.write_text(stylesheet.read_text(encoding='utf-8') + '\n' + (DRAFT / 'site-overrides.scss').read_text(encoding='utf-8'), encoding='utf-8')
 layout = SOURCE / 'layouts/layout.erb'
-text = layout.read_text(encoding='utf-8').replace('Open Data Product Specification 4.2', 'Open Data Product Specification v4.3 RC').replace('ODPS 4.2 is the final specification for interoperable, machine-readable data product metadata.', 'ODPS v4.3 RC adds Data Semantics and extends Contract profiles.').replace('https://opendataproducts.org/v4.2"', 'https://opendataproducts.org/v4.3RC/"')
+text = layout.read_text(encoding='utf-8').replace('Open Data Product Specification 4.2', 'Open Data Product Specification v4.3 RC').replace('ODPS 4.2 is the final specification for interoperable, machine-readable data product metadata.', 'ODPS v4.3 RC adds the Semantics object and extends Contract profiles.').replace('https://opendataproducts.org/v4.2"', 'https://opendataproducts.org/v4.3RC/"')
 text = text.replace('https://opendataproducts.org/v4.2/<%= image_path("odps-4.2-og.png") %>', 'https://opendataproducts.org/v4.3RC/<%= image_path("logo-dps-2024.png") %>')
 layout.write_text(text, encoding='utf-8')
 semantics = (DRAFT / 'data-semantics.md').read_text(encoding='utf-8')
@@ -37,7 +37,7 @@ contracts = contracts.replace('(examples/', '(semantics-examples/')
 shutil.copyfile(DRAFT / 'migration-4.2-to-4.3.md', SOURCE / 'includes/_migration43.md')
 access = SOURCE / 'includes/_dataaccess.md'
 access_text = access.read_text(encoding='utf-8').replace('Data Contract profile', 'Contract profile').replace('Data Contract object', 'Contract object')
-semantics_row = """| **semantics** | string | `#/product/semantics/payloads/<profile>` | Optional. Path to the payload profile this interface delivers. Quote the value in YAML, for example `semantics: '#/product/semantics/payloads/transactions'`. [Payload semantics](#payload-semantics) |"""
+semantics_row = """| **semantics** | string | `#/product/semantics/payloads/<profile>` | Optional. Path to the payload profile this interface delivers. Quote the value in YAML, for example `semantics: '#/product/semantics/payloads/transactions'`. [Semantics](#semantics) |"""
 access.write_text(access_text.rstrip() + '\n' + semantics_row + '\n', encoding='utf-8')
 for name in ('odps.json', 'odps.yaml', 'semantics.json', 'payload-profile.json', 'assessment-report.json'):
     shutil.copyfile(DRAFT / 'schema' / name, SOURCE / 'schema' / name)

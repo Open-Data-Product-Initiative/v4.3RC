@@ -90,7 +90,7 @@ base['$defs']['DataAccessItem']['properties']['semantics'] = {
 # These entry points can be used offline on a referenced file without its product.
 for filename, title, root_schema in (
     ('payload-profile.json', 'ODPS 4.3 RC payload profile', ref('PayloadSemanticProfile')),
-    ('semantics.json', 'ODPS 4.3 RC payload semantics collection', semantics),
+    ('semantics.json', 'ODPS 4.3 RC Semantics object', semantics),
 ):
     schema = {'$schema': base['$schema'], 'title': title, **root_schema, '$defs': profile_definitions}
     (HERE / 'schema' / filename).write_text(json.dumps(schema, indent=2, ensure_ascii=False) + '\n')

@@ -63,11 +63,11 @@ class SemanticsTests(unittest.TestCase):
         self.assertEqual(json.loads(external.read_text())['@context']['transactionId'],
                          'https://example.org/glossary/transaction-id')
         self.assertFalse(Draft202012Validator(collection).is_valid({'productSemantics': {}}))
-        rows = re.findall(r'^\| `([^`]+)` \| .*?\[(?:mapping-schema|mapping-shapes)\]', docs, re.M)
         formats = profile['$defs']['SemanticDocument']['properties']['format']['enum']
-        self.assertCountEqual(rows, formats)
-        format_row, = [line for line in docs.splitlines() if line.startswith('| **format** |')]
-        options = format_row.split('|')[3]
+        format_row, = [line for line in docs.splitlines() if line.startswith('| **payloads.default.format** |')]
+        options, description = format_row.split('|')[3:5]
+        for schema_link in ('[mapping-schema]', '[field-schema]', '[mapping-shapes]'):
+            self.assertIn(schema_link, description)
         self.assertCountEqual([value.strip() for value in options.split(',')],
                               [f'`{media_type}`' for media_type in formats])
 
