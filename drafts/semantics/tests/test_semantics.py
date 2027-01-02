@@ -113,12 +113,12 @@ class SemanticsTests(unittest.TestCase):
                    for filename in ('odps.json', 'semantics.json', 'payload-profile.json')]
         forms = [{'format': 'application/json', 'spec': '{}'},
                  {'format': 'application/json', '$ref': 'annotations.json'},
-                 {'format': 'application/json', 'spec': '{}', 'assessment': {'method': 'exact'}},
+                 {'format': 'application/json', 'spec': '{}', 'assessment': {'coverage': 80}},
                  {'$ref': 'annotations.json', 'assessment': {'$ref': 'report.json'}}]
         methods = ('exact', 'normalized-levenshtein', 'jaro-winkler', 'jaccard', 'mixed')
         cases = [('method', method, True) for method in methods]
         cases.extend([('method', 78, False), ('method', 'unknown', False),
-                      ('confidenceMethod', 'exact', False)])
+                      ('confidenceMethod', 'exact', False), ('assessment', {'method': 'exact'}, False)])
         for form in forms:
             for key, value, valid in cases:
                 with self.subTest(form=form, key=key, value=value):

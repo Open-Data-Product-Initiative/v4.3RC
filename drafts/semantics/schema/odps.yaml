@@ -1157,7 +1157,7 @@ $defs:
   SemanticReference:
     type: object
     properties:
-      $ref: &id007
+      $ref: &id009
         type: string
         format: uri-reference
         minLength: 1
@@ -1225,15 +1225,14 @@ $defs:
       semanticCompleteness: *id002
       consistency: *id002
       traceability: *id002
-      structuralValidity:
+      structuralValidity: &id007
         type: string
         enum:
         - valid
         - invalid
         - notEvaluated
       summary: *id001
-      method: *id003
-      assessedAt:
+      assessedAt: &id008
         type: string
         format: date-time
     required: []
@@ -1276,7 +1275,20 @@ $defs:
         $ref: '#/$defs/SemanticProfile'
       artifactVersion: *id001
       assessment:
-        $ref: '#/$defs/SemanticAssessment'
+        type: object
+        properties:
+          overallScore: *id002
+          coverage: *id002
+          mappingConfidence: *id002
+          semanticCompleteness: *id002
+          consistency: *id002
+          traceability: *id002
+          structuralValidity: *id007
+          summary: *id001
+          assessedAt: *id008
+          method: *id003
+        required: []
+        additionalProperties: false
       report:
         $ref: '#/$defs/SemanticReference'
       method: *id003
@@ -1310,8 +1322,8 @@ $defs:
               enum:
               - vocabulary-service
               - semantic-repository
-            url: *id007
-            apiURL: *id007
+            url: *id009
+            apiURL: *id009
             description: *id001
           required:
           - name

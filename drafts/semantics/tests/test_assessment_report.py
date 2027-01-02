@@ -34,15 +34,14 @@ class AssessmentReportTests(unittest.TestCase):
         self.assertEqual((EXAMPLE.parent / self.report['profileSchema']).resolve(), SCHEMA.resolve())
         self.assertTrue((EXAMPLE.parent / self.report['artifact']['reference']).is_file())
 
-    def test_method_options_are_listed_in_each_attribute_row(self):
-        rows = (HERE / 'data-semantics.md').read_text().splitlines()
-        methods = self.schema['$defs']['matchingMethod']['enum']
-        for attribute in ('payloads.{profile}.assessment.method', 'payloads.{profile}.method'):
-            with self.subTest(attribute=attribute):
-                row, = [line for line in rows if line.startswith(f'| **{attribute}** |')]
-                options = row.split('|')[3]
-                self.assertCountEqual([value.strip() for value in options.split(',')],
-                                      [f'`{method}`' for method in methods])
+    def test_annotation_method_options_are_listed_on_the_profile(self):
+        docs = (HERE / 'data-semantics.md').read_text()
+        product = json.loads((HERE / 'schema/odps.json').read_text())
+        methods = product['$defs']['PayloadSemanticDocument']['properties']['method']['enum']
+        row, = [line for line in docs.splitlines() if line.startswith('| **payloads.{profile}.method** |')]
+        self.assertCountEqual([value.strip() for value in row.split('|')[3].split(',')],
+                              [f'`{method}`' for method in methods])
+        self.assertNotIn('**payloads.{profile}.assessment.method**', docs)
 
     def test_semantics_attribute_table_covers_the_schema(self):
         doc = (HERE / 'data-semantics.md').read_text()
@@ -76,7 +75,7 @@ class AssessmentReportTests(unittest.TestCase):
         for method in methods + ['urn:example:field-coverage-v1-draft', 'llm', 'Mixed', None]:
             with self.subTest(method=method):
                 self.report['assessment']['method'] = method
-                self.assertEqual(payload.is_valid({'method': method}), method in methods)
+                self.assertFalse(payload.is_valid({'method': method}))
                 self.assertEqual(report.is_valid(self.report), method in methods)
                 with_confidence = copy.deepcopy(self.report)
                 with_confidence['assessment']['method'] = 'exact'
