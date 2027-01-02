@@ -130,8 +130,13 @@ def check(path):
         errors.append('duplicate semantic source reference')
     profiles = sem['payloads']
     for name, selected in selected_profiles.items():
-        if selected not in profiles:
-            errors.append(f'dataAccess.{name}.semantics: unknown payload profile {selected!r}')
+        try:
+            fragment = unquote(selected[1:], errors='strict')
+            if fragment.count('/') != 4:
+                raise ValueError('expected a path to one payload profile')
+            pointer({'product': {'semantics': sem}}, fragment)
+        except (ValueError, KeyError) as exc:
+            errors.append(f'dataAccess.{name}.semantics: invalid payload profile path {selected!r}: {exc}')
     def parse_content(content, fmt, label):
         if fmt != "text/turtle":
             unchecked.append(f"{label}: content parsing not performed ({fmt})")

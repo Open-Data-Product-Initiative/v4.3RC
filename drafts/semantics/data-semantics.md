@@ -28,7 +28,7 @@ product:
         $ref: ./annotations/transactions.jsonld
 ```
 
-An access item that delivers transactions can select this profile with `semantics: transactions`. [Referenced transactions annotation](semantics-examples/annotations/transactions.jsonld)
+An access item can select the transactions profile with `semantics: '#/product/semantics/payloads/transactions'`. The path starts at the product document root, including when the access item or semantics collection is stored in another file. [Referenced transactions annotation](semantics-examples/annotations/transactions.jsonld)
 
 | <div style="width:150px">Element name</div> | Type | Options | Description |
 |---|---|---|---|
@@ -54,7 +54,7 @@ For a referenced ODPS file, validate its contents with the [semantics collection
 
 ### Payload annotation formats
 
-Use the media type that matches the annotation file or inline `spec`. The links below validate the **Open Semantics SDK mapping model**. For an annotation written in another model, use that model’s schema or shapes. [Validation examples](https://github.com/Open-Data-Product-Initiative/odps-knowledge-base/blob/6b5484099a9e6e9162725ba32da2e8de08d20624/faq/semantics.md#validate-the-annotation-in-any-of-the-eight-formats)
+Use the media type that matches the annotation file or inline `spec`. The links below validate the **Open Semantics SDK mapping model**. For an annotation written in another model, use that model’s schema or shapes. [Validation examples](https://github.com/Open-Data-Product-Initiative/odps-knowledge-base/blob/10e9f6e4465454a24420cae60db950b61fc48c0e/faq/semantics.md#validate-the-annotation-in-any-of-the-eight-formats)
 
 | `format` (allowed value) | Annotation format | SDK mapping schema |
 |---|---|---|
@@ -71,7 +71,7 @@ Use the media type that matches the annotation file or inline `spec`. The links 
 [mapping-schema]: https://raw.githubusercontent.com/Open-Data-Product-Initiative/open-semantics/v0.1.5/src/open_data_products_semantics/data/semantic-document.schema.json
 [mapping-shapes]: https://raw.githubusercontent.com/Open-Data-Product-Initiative/odps-knowledge-base/e8cd0e92e4e3389fd7b78b39375e66bb851f3905/faq/semantics/sdk-payload-mappings.shacl.ttl
 
-With the Open Data Products SDK and Open Semantics plugin installed, vocabulary lookups use the workspace SQLite database as a cache. Reusing fresh results for recurring fields reduces vocabulary-service requests and can speed up batch processing. [Cache setup and behavior](https://github.com/Open-Data-Product-Initiative/odps-knowledge-base/blob/6b5484099a9e6e9162725ba32da2e8de08d20624/faq/semantics.md#process-repeated-lookups-with-the-open-semantics-plugin)
+With the Open Data Products SDK and Open Semantics plugin installed, vocabulary lookups use the workspace SQLite database as a cache. Reusing fresh results for recurring fields reduces vocabulary-service requests and can speed up batch processing. [Cache setup and behavior](https://github.com/Open-Data-Product-Initiative/odps-knowledge-base/blob/10e9f6e4465454a24420cae60db950b61fc48c0e/faq/semantics.md#process-repeated-lookups-with-the-open-semantics-plugin)
 
 ### Shared vocabulary sources
 
@@ -84,4 +84,4 @@ With the Open Data Products SDK and Open Semantics plugin installed, vocabulary 
 | **apiURL** | string | Nonempty URI-reference | Optional. Identifies the endpoint for programmatic access. |
 | **description** | string | Nonempty text | Optional. Describes the source system. |
 
-Resolve a relative `$ref` against the document containing it. Use JSON Pointer for fragments within structured objects and detect cycles when resolving profiles. Resolve source names against the effective semantics object. Report missing local targets as errors when checked, unreachable remote targets as unresolved and unsupported content checks as unevaluated. [Worked examples in the ODPS Knowledge Base](https://github.com/Open-Data-Product-Initiative/odps-knowledge-base/blob/6b5484099a9e6e9162725ba32da2e8de08d20624/faq/semantics.md)
+Resolve a relative `$ref` against the document containing it. Use JSON Pointer for fragments within structured objects and detect cycles when resolving profiles. Resolve source names against the effective semantics object. Report missing local targets as errors when checked, unreachable remote targets as unresolved and unsupported content checks as unevaluated. [Worked examples in the ODPS Knowledge Base](https://github.com/Open-Data-Product-Initiative/odps-knowledge-base/blob/10e9f6e4465454a24420cae60db950b61fc48c0e/faq/semantics.md)

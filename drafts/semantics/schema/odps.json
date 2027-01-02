@@ -1282,11 +1282,12 @@
                 },
                 "semantics": {
                     "type": "string",
-                    "minLength": 1,
-                    "description": "Exact name of a profile in product.semantics.payloads delivered by this interface.",
+                    "format": "uri-reference",
+                    "pattern": "^#/product/semantics/payloads/(?:[A-Za-z0-9._!$&'()*+,;=:@?-]|~[01]|%[0-9A-Fa-f]{2})+(?![\\s\\S])",
+                    "description": "JSON Pointer fragment identifying one payload profile in the resolved product.",
                     "examples": [
-                        "default",
-                        "transactions"
+                        "#/product/semantics/payloads/default",
+                        "#/product/semantics/payloads/transactions"
                     ]
                 }
             }

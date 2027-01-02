@@ -8,8 +8,8 @@ product:
       outputPortType: API
       format: JSON
       specsURL: https://example.org/openapi.yaml
-      semantics: default
+      semantics: '#/product/semantics/payloads/default'
     transactionExport:
       outputPortType: file
       format: CSV
-      semantics: transactions
+      semantics: '#/product/semantics/payloads/transactions'
