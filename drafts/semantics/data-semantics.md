@@ -5,6 +5,8 @@
 
 In ODPS, **payload semantics** describe what the fields in delivered data mean. For example, an API might return `{"accountId": "A123"}`. A consumer can see that `accountId` is a string, but the name alone leaves open which kind of account it identifies. A semantic annotation can link `accountId` to the glossary definition of a billing account. A person reading the documentation and an application processing the record can both follow that link to the same definition.
 
+The [Open Data Products SDK](https://opendataproducts.org/sdk) offers the open-source Open Semantics plugin for annotating product payloads.
+
 The optional `product.semantics` object can be defined inline or referenced as a whole with a standalone `$ref`. An inline definition has three top-level fields.
 
 - **`payloads`** (required) holds the annotation profiles. Include `default` and add named profiles for other payloads.
@@ -99,8 +101,6 @@ Use the table to validate an annotation created by the Open Semantics plugin, wh
 | Compact list of field meanings | `application/json` | [Field list JSON Schema][field-schema] |
 | RDF graph of payload mappings | `text/turtle`, `application/rdf+xml`, `application/ld+json`, `application/n-triples` | [Payload mapping SHACL shapes][mapping-shapes] |
 | RDF dataset containing payload mappings | `application/trig`, `application/n-quads` | Apply the [payload mapping SHACL shapes][mapping-shapes] to the graph containing the annotation. |
-
-The Open Semantics plugin caches vocabulary lookups in the SDK workspace’s SQLite database for reuse across products. [Cache setup](https://github.com/Open-Data-Product-Initiative/odps-knowledge-base/blob/36814b910243edef9f32cf7710613536a2ccdd97/faq/semantics.md#process-repeated-lookups-with-the-open-semantics-plugin)
 
 [field-schema]: https://raw.githubusercontent.com/Open-Data-Product-Initiative/odps-knowledge-base/e8cd0e92e4e3389fd7b78b39375e66bb851f3905/faq/semantics/field-meanings.schema.json
 [mapping-schema]: https://raw.githubusercontent.com/Open-Data-Product-Initiative/open-semantics/v0.1.5/src/open_data_products_semantics/data/semantic-document.schema.json
