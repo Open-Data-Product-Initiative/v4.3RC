@@ -244,15 +244,16 @@ class SemanticsTests(unittest.TestCase):
         self.assertEqual(errors, [])
         self.assertTrue(any('remote reference' in x for x in unchecked))
 
-    def test_access_selects_existing_payload_by_exact_name(self):
+    def test_access_selects_existing_payload_by_path(self):
         access = self.product['product']['dataAccess']
-        self.assertEqual(access['default']['semantics'], 'default')
-        self.assertEqual(access['transactionExport']['semantics'], 'transactions')
+        self.assertEqual(access['default']['semantics'], '#/product/semantics/payloads/default')
+        self.assertEqual(access['transactionExport']['semantics'], '#/product/semantics/payloads/transactions')
         self.assertEqual(self.check()[0], [])
-        access['default']['semantics'] = 'transactions'
+        access['default']['semantics'] = '#/product/semantics/payloads/transactions'
         self.assertEqual(self.check()[0], [])
-        access['default']['semantics'] = 'Transactions'
-        self.assertIn("dataAccess.default.semantics: unknown payload profile 'Transactions'", self.check()[0])
+        access['default']['semantics'] = '#/product/semantics/payloads/Transactions'
+        self.assertTrue(any('invalid payload profile path' in error and 'Transactions' in error
+                            for error in self.check()[0]))
         del self.product['product']['semantics']
         self.assertIn('dataAccess.default.semantics requires product.semantics.payloads', self.check()[0])
 
@@ -262,14 +263,26 @@ class SemanticsTests(unittest.TestCase):
         (folder / 'profiles.yaml').write_text('default: {$ref: ./export.yaml}')
         self.product['product']['dataAccess'] = {'$ref': './access/profiles.yaml'}
         item = folder / 'export.yaml'
-        item.write_text('outputPortType: file\nsemantics: transactions\n')
+        item.write_text("outputPortType: file\nsemantics: '#/product/semantics/payloads/transactions'\n")
         self.assertEqual(self.check()[0], [])
-        item.write_text('outputPortType: file\nsemantics: missing\n')
-        self.assertIn("dataAccess.default.semantics: unknown payload profile 'missing'", self.check()[0])
+        item.write_text("outputPortType: file\nsemantics: '#/product/semantics/payloads/missing'\n")
+        self.assertTrue(any('invalid payload profile path' in error and 'missing' in error
+                            for error in self.check()[0]))
         self.product['product']['semantics'] = {'$ref': 'https://example.org/profiles.yaml'}
         errors, unchecked = self.check()
         self.assertEqual(errors, [])
         self.assertIn('remote reference not checked: https://example.org/profiles.yaml', unchecked)
+
+    def test_inline_collection_with_escaped_profile_path(self):
+        self.product['product']['semantics'] = {'payloads': {
+            'default': {'format': 'application/json'},
+            'sales/US ~ net': {'format': 'application/json'},
+        }}
+        access = self.product['product']['dataAccess']['transactionExport']
+        access['semantics'] = '#/product/semantics/payloads/sales~1US%20~0%20net'
+        self.assertEqual(self.check()[0], [])
+        access['semantics'] = '#/product/semantics/payloads/default%2Fformat'
+        self.assertTrue(any('invalid payload profile path' in error for error in self.check()[0]))
 
     def test_access_profiles_reject_invalid_selections(self):
         schema = Draft202012Validator(validator.SCHEMA)
@@ -283,7 +296,9 @@ class SemanticsTests(unittest.TestCase):
             for name in ('default', 'transactions'):
                 access[name] = {'outputPortType': 'API', 'vendorExtension': 'example'}
                 self.assertTrue(schema.is_valid(product))
-                for old_value in (target, selectors, '', ['default'], None):
+                for old_value in (target, selectors, '', ['default'], None, 'default',
+                                  '#/product/dataAccess/default', '#/product/semantics/payloads/',
+                                  '#/product/semantics/payloads/default/spec', '#/product/semantics/payloads/a~2'):
                     with self.subTest(with_payloads=with_payloads, name=name, value=old_value):
                         access[name]['semantics'] = old_value
                         self.assertFalse(schema.is_valid(product))
