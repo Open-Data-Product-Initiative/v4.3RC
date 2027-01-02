@@ -408,13 +408,13 @@ class SemanticsTests(unittest.TestCase):
             wrapper['assessment'] = {'structuralValidity': value}
             self.assertEqual(self.check()[0], [])
         for assessment in ({'structuralValidity': 'unknown'}, {'structuralValidity': None},
-                           {'assessedAt': 'yesterday'}, {'method': 'not a uri'},
+                           {'assessedAt': 'yesterday'}, {'method': 'exact'},
                            {'report': {'$ref': 'report.json', 'description': 'bad'}},
                            {'reportUrl': 'report.json'}, {'unknown': 1}):
             with self.subTest(assessment=assessment):
                 wrapper['assessment'] = assessment
                 self.assertTrue(self.check()[0])
-        wrapper['assessment'] = {'method': 'mixed', 'assessedAt': '2026-11-28T10:00:00Z'}
+        wrapper['assessment'] = {'assessedAt': '2026-11-28T10:00:00Z'}
         wrapper['report'] = {'$ref': 'report.json'}
         self.assertEqual(self.check()[0], [])
         wrapper['report'] = {'$ref': 'report.json', 'description': 'bad'}

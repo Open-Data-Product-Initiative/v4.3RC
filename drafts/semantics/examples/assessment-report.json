@@ -1,6 +1,6 @@
 {
   "reportType": "odps-semantic-assessment-report",
-  "reportVersion": "1.0-draft",
+  "reportVersion": "1.1-draft",
   "artifact": {
     "reference": "./weather-semantics.json",
     "version": "1.0"
@@ -11,7 +11,6 @@
     "pathNotation": "RFC 6901 JSON Pointer"
   },
   "assessment": {
-    "method": "exact",
     "assessedAt": "2026-12-09T10:00:00Z"
   },
   "fields": [

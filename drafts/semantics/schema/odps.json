@@ -1753,68 +1753,7 @@
                     "minLength": 1
                 },
                 "assessment": {
-                    "type": "object",
-                    "properties": {
-                        "overallScore": {
-                            "type": "integer",
-                            "minimum": 0,
-                            "maximum": 100
-                        },
-                        "coverage": {
-                            "type": "integer",
-                            "minimum": 0,
-                            "maximum": 100
-                        },
-                        "mappingConfidence": {
-                            "type": "integer",
-                            "minimum": 0,
-                            "maximum": 100
-                        },
-                        "semanticCompleteness": {
-                            "type": "integer",
-                            "minimum": 0,
-                            "maximum": 100
-                        },
-                        "consistency": {
-                            "type": "integer",
-                            "minimum": 0,
-                            "maximum": 100
-                        },
-                        "traceability": {
-                            "type": "integer",
-                            "minimum": 0,
-                            "maximum": 100
-                        },
-                        "structuralValidity": {
-                            "type": "string",
-                            "enum": [
-                                "valid",
-                                "invalid",
-                                "notEvaluated"
-                            ]
-                        },
-                        "summary": {
-                            "type": "string",
-                            "minLength": 1
-                        },
-                        "assessedAt": {
-                            "type": "string",
-                            "format": "date-time"
-                        },
-                        "method": {
-                            "type": "string",
-                            "enum": [
-                                "exact",
-                                "normalized-levenshtein",
-                                "jaro-winkler",
-                                "jaccard",
-                                "mixed"
-                            ],
-                            "description": "Algorithm used to match payload field labels to candidate vocabulary terms."
-                        }
-                    },
-                    "required": [],
-                    "additionalProperties": false
+                    "$ref": "#/$defs/SemanticAssessment"
                 },
                 "report": {
                     "$ref": "#/$defs/SemanticReference"

@@ -58,8 +58,7 @@ payload_document = closed({
 })
 payload_document['anyOf'] = [{'required': ['format']}, {'required': ['$ref']}]
 payload_document['not'] = {'required': ['spec', '$ref']}
-legacy_assessment = closed({**assessment['properties'], 'method': matching_method})
-legacy_wrapper = closed({'artifact': ref('SemanticProfile'), 'artifactVersion': string, 'assessment': legacy_assessment, 'report': ref('SemanticReference'), 'method': matching_method}, ['artifact'])
+legacy_wrapper = closed({'artifact': ref('SemanticProfile'), 'artifactVersion': string, 'assessment': ref('SemanticAssessment'), 'report': ref('SemanticReference'), 'method': matching_method}, ['artifact'])
 profiles = {'type': 'object', 'properties': {'default': ref('PayloadSemanticProfile')}, 'required': ['default'], 'additionalProperties': ref('PayloadSemanticProfile'), 'minProperties': 1}
 semantics = closed({'generatedAt': {'type': 'string', 'format': 'date-time'}, 'sources': {'type': 'array', 'minItems': 1, 'uniqueItems': True, 'items': source}, 'payloads': profiles}, ['payloads'])
 profile_definitions = {

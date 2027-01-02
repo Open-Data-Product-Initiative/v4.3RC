@@ -67,23 +67,15 @@ class AssessmentReportTests(unittest.TestCase):
         self.assertIn('(semantics-examples/assessment-report.json)', report_row)
         self.assertIn('<a id="assessment"></a>', doc)
 
-    def test_matching_methods_in_product_and_report(self):
-        product_schema = json.loads((HERE / 'schema/odps.json').read_text())
-        payload = Draft202012Validator(product_schema['$defs']['SemanticAssessment'])
+    def test_report_has_no_annotation_matcher(self):
         report = Draft202012Validator(self.schema)
-        methods = ['exact', 'normalized-levenshtein', 'jaro-winkler', 'jaccard', 'mixed']
-        for method in methods + ['urn:example:field-coverage-v1-draft', 'llm', 'Mixed', None]:
-            with self.subTest(method=method):
-                self.report['assessment']['method'] = method
-                self.assertFalse(payload.is_valid({'method': method}))
-                self.assertEqual(report.is_valid(self.report), method in methods)
-                with_confidence = copy.deepcopy(self.report)
-                with_confidence['assessment']['method'] = 'exact'
-                with_confidence['confidenceMethod'] = method
-                self.assertEqual(report.is_valid(with_confidence), method in methods)
-        self.assertTrue(payload.is_valid({}))
-        del self.report['assessment']['method']
-        self.assertFalse(report.is_valid(self.report))
+        self.assertTrue(report.is_valid(self.report))
+        for field in ('assessment', 'artifact'):
+            with self.subTest(field=field):
+                changed = copy.deepcopy(self.report)
+                changed[field]['method'] = 'exact'
+                self.assertFalse(report.is_valid(changed))
+        self.assertFalse(report.is_valid({**self.report, 'confidenceMethod': 'exact'}))
 
     def test_profile_schema_reference_is_not_fetched(self):
         report = copy.deepcopy(self.report)
@@ -96,7 +88,9 @@ class AssessmentReportTests(unittest.TestCase):
         report = json.loads(path.read_text())
         # The captured SDK report predates the fixed matching-method enum.
         self.assertTrue(module.check(report))
-        report['assessment']['method'] = report['confidenceMethod']
+        self.assertEqual(report.pop('confidenceMethod'), 'normalized-levenshtein')
+        del report['assessment']['method']
+        report['reportVersion'] = '1.1-draft'
         self.assertEqual(module.check(report), [])
         candidate = report['fields'][0]['candidates'][0]
         candidate['discovery'][0]['labelSimilarity'] = 85
@@ -109,7 +103,6 @@ class AssessmentReportTests(unittest.TestCase):
 
     def test_mixed_method_report_preserves_component_and_selection_scores(self):
         report = self.report
-        report['assessment']['method'] = 'mixed'
         report['scoringThreshold'] = 90
         field = report['fields'][0]
         field['mapping'].update(selectionMethod='jaro-winkler', selectionScore=96)
