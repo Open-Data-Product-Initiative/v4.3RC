@@ -75,8 +75,8 @@ class SemanticsTests(unittest.TestCase):
 
     def test_assessment_example_is_nested_in_a_valid_semantics_object(self):
         docs = (HERE / 'data-semantics.md').read_text()
-        section = docs.split('## Assessment\n', 1)[1]
-        snippet = yaml.safe_load(re.search(r'```yaml\n(.*?)```', section, re.S)[1])
+        _, assessed_example = re.findall(r'```yaml\n(.*?)```', docs, re.S)
+        snippet = yaml.safe_load(assessed_example)
         semantics = snippet['product']['semantics']
         schema = json.loads((HERE / 'schema/semantics.json').read_text())
         Draft202012Validator(schema).validate(semantics)
