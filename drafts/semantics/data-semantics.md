@@ -38,14 +38,8 @@ product:
   semantics:
     payloads:
       default:
-        artifact:
-          $ref: ./weather-semantics.json
+        $ref: ./weather-semantics.json
         assessment:
-          method: exact
-          assessedAt: '2026-12-09T10:00:00Z'
-          mappingConfidence: 78
-          coverage: 67
-        report:
           $ref: ./assessment-report.json
 ```
 
@@ -62,17 +56,16 @@ product:
 | **sources[].apiURL** | string | Nonempty URI-reference | Optional. Identifies the endpoint for programmatic access. |
 | **sources[].description** | string | — | Optional. Describes the source system. Supply nonempty text. |
 | **payloads** | object | — | Required inline. Include a profile named `default`. Add other named profiles for distinct payloads. |
-| **payloads.{profile}** | object | — | Required for `default`. Additional profiles are optional and use the same fields. Supply an annotation, reference an external profile, or use `artifact` for an assessed payload. [Payload profile schema](schema/payload-profile.json) |
-| **payloads.{profile}.format** | string | `application/json`, `application/yaml`, `text/turtle`, `application/rdf+xml`, `application/ld+json`, `application/n-triples`, `application/trig`, `application/n-quads` | <a id="semantic-document-fields"></a><a id="payload-annotation-formats"></a>Required when declaring annotation metadata, including for a referenced annotation file. For SDK annotations, validate JSON or YAML with the [mapping schema][mapping-schema], compact JSON with the [field list schema][field-schema], and RDF formats (including JSON-LD) with the [SHACL shapes][mapping-shapes]. For another annotation model, use its schema or shapes. [Validation examples](https://github.com/Open-Data-Product-Initiative/odps-knowledge-base/blob/10e9f6e4465454a24420cae60db950b61fc48c0e/faq/semantics.md#validate-the-annotation-in-any-of-the-eight-formats) |
+| **payloads.{profile}** | object | — | Required for `default`. Additional profiles are optional and use the same fields. Use `spec` for inline annotation text or `$ref` for a file. Add `assessment` directly to the same profile when results are available. [Payload profile schema](schema/payload-profile.json) |
+| **payloads.{profile}.format** | string | `application/json`, `application/yaml`, `text/turtle`, `application/rdf+xml`, `application/ld+json`, `application/n-triples`, `application/trig`, `application/n-quads` | <a id="semantic-document-fields"></a><a id="payload-annotation-formats"></a>Required for inline annotations. Optional for a referenced file. For SDK annotations, validate JSON or YAML with the [mapping schema][mapping-schema], compact JSON with the [field list schema][field-schema], and RDF formats (including JSON-LD) with the [SHACL shapes][mapping-shapes]. For another annotation model, use its schema or shapes. [Validation examples](https://github.com/Open-Data-Product-Initiative/odps-knowledge-base/blob/10e9f6e4465454a24420cae60db950b61fc48c0e/faq/semantics.md#validate-the-annotation-in-any-of-the-eight-formats) |
 | **payloads.{profile}.method** | string | `exact`, `normalized-levenshtein`, `jaro-winkler`, `jaccard`, `mixed` | Optional. Names the matching algorithm used for this payload. Supply it directly on the profile with or without an assessment. Use `mixed` when the matcher combines methods. |
 | **payloads.{profile}.spec** | string | — | Optional. Supplies the annotation inline as text, including for JSON and YAML. SDK JSON uses `mappings[].confidence` in a detailed mapping document and `[].confidence` in a compact field list. Both use 0–100 or `null`. Use at most one of `spec` and `$ref`. Omit both for metadata alone. Supply nonempty text. |
 | **payloads.{profile}.version** | string | — | Optional. Identifies the version of this annotation. Supply nonempty text. |
 | **payloads.{profile}.description** | string | — | Optional. Summarizes what the annotation describes. Supply nonempty text. |
 | **payloads.{profile}.sources** | array of strings | — | Optional. Supply at least one distinct reference. Each entry identifies a source in the resolved Semantics object by its `id` when supplied, otherwise by its `name`. |
-| **payloads.{profile}.$ref** | string | Nonempty URI-reference | Optional. With `format`, points to the annotation content in that media type. A standalone `$ref` can also reference an entire ODPS profile. |
-| **payloads.{profile}.artifact** | object | — | Required for an assessed profile. Place the annotation fields (`format`, `spec`, `$ref`, `version`, `description`, `sources`) inside `artifact`, or supply a standalone reference. |
-| **payloads.{profile}.artifactVersion** | string | — | Optional. Identifies the annotation version. Must match the inline artifact’s `version` when both are supplied. Supply nonempty text. |
-| **payloads.{profile}.assessment** | object | — | <a id="assessment"></a><a id="payload-assessment-reports-and-methods"></a><a id="payload-semantics-assessment"></a><a id="assessment-summary-fields"></a>Optional. Summarizes the assessment of this payload. Omit unavailable scores. Zero records a measured result. |
+| **payloads.{profile}.$ref** | string | Nonempty URI-reference | Optional. Points to the annotation file. Use `assessment.$ref` alongside it to link a report. A standalone `$ref` can also reference an entire ODPS profile. |
+| **payloads.{profile}.assessment** | object | — | <a id="assessment"></a><a id="payload-assessment-reports-and-methods"></a><a id="payload-semantics-assessment"></a><a id="assessment-summary-fields"></a>Optional. Supply an inline summary or a standalone `$ref` to the report. Omit unavailable scores. Zero records a measured result. |
+| **payloads.{profile}.assessment.$ref** | string | Nonempty URI-reference | <a id="assessment-report"></a><a id="interoperable-assessment-report-profile"></a><a id="field-and-candidate-scores"></a>Required for a referenced assessment. Supply this field alone inside `assessment` to identify the report. [RC report schema](schema/assessment-report.json) · [Report format and example in the Knowledge Base](https://github.com/Open-Data-Product-Initiative/odps-knowledge-base/blob/cb44fe56f10b08a9fad74a271dc956b68ffa09d8/faq/semantics.md#interoperable-assessment-report-profile). |
 | **payloads.{profile}.assessment.method** | string | `exact`, `normalized-levenshtein`, `jaro-winkler`, `jaccard`, `mixed` | <a id="candidate-matching-methods"></a>Optional. Names the matching algorithm used in this assessment run. Exact compares normalized labels, normalized Levenshtein measures edit distance, Jaro-Winkler weights common prefixes, and Jaccard compares token overlap. Mixed uses the highest available component score. [Choosing a matching method](https://github.com/Open-Data-Product-Initiative/odps-knowledge-base/blob/10e9f6e4465454a24420cae60db950b61fc48c0e/faq/semantics.md#choose-a-matching-method) |
 | **payloads.{profile}.assessment.mappingConfidence** | integer | 0–100 | Optional. Records a numeric confidence score for the assessed mappings. Document how the score was estimated in the report. |
 | **payloads.{profile}.assessment.assessedAt** | string | RFC 3339 date-time | Optional. Records when the assessment took place. |
@@ -83,8 +76,6 @@ product:
 | **payloads.{profile}.assessment.consistency** | integer | 0–100 | Optional. Measures agreement among the assessed descriptions and sources. |
 | **payloads.{profile}.assessment.traceability** | integer | 0–100 | Optional. Measures the availability of supporting evidence or provenance. |
 | **payloads.{profile}.assessment.structuralValidity** | string | `valid`, `invalid`, `notEvaluated` | Optional. `valid` and `invalid` record the outcome of a structural check. Use `notEvaluated` when the check was skipped. |
-| **payloads.{profile}.report** | object | — | Optional. A standalone `$ref` links to detailed assessment evidence. |
-| **payloads.{profile}.report.$ref** | string | Nonempty URI-reference | <a id="assessment-report"></a><a id="interoperable-assessment-report-profile"></a><a id="field-and-candidate-scores"></a>Required when `report` is present. Identifies the report document. [RC report schema](schema/assessment-report.json) · [Report format and example in the Knowledge Base](https://github.com/Open-Data-Product-Initiative/odps-knowledge-base/blob/02b6d8622952f35adfd9cbb3049d6b2a3d5f104b/faq/semantics.md#interoperable-assessment-report-profile). |
 
 With the Open Data Products SDK and Open Semantics plugin installed, vocabulary lookups use the workspace SQLite database as a cache. Reusing fresh results for recurring fields reduces vocabulary-service requests and can speed up batch processing. [Cache setup and behavior](https://github.com/Open-Data-Product-Initiative/odps-knowledge-base/blob/10e9f6e4465454a24420cae60db950b61fc48c0e/faq/semantics.md#process-repeated-lookups-with-the-open-semantics-plugin)
 

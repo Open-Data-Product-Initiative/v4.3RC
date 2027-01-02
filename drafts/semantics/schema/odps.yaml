@@ -1157,7 +1157,7 @@ $defs:
   SemanticReference:
     type: object
     properties:
-      $ref: &id004
+      $ref: &id007
         type: string
         format: uri-reference
         minLength: 1
@@ -1176,7 +1176,7 @@ $defs:
         - jaccard
         - mixed
         description: Algorithm used to match payload field labels to candidate vocabulary terms.
-      format:
+      format: &id004
         type: string
         enum:
         - text/turtle
@@ -1191,17 +1191,17 @@ $defs:
         type: string
         minLength: 1
       description: *id001
-      sources:
+      sources: &id005
         type: array
         items: *id001
         minItems: 1
         uniqueItems: true
       spec: *id001
-      $ref:
+      $ref: &id006
         type: string
         format: uri-reference
         minLength: 1
-        description: Location of the annotation content in the declared format.
+        description: Location of the annotation content.
     required:
     - format
     additionalProperties: false
@@ -1238,22 +1238,51 @@ $defs:
         format: date-time
     required: []
     additionalProperties: false
+  PayloadSemanticDocument:
+    type: object
+    properties:
+      method: *id003
+      format: *id004
+      version: *id001
+      description: *id001
+      sources: *id005
+      spec: *id001
+      $ref: *id006
+      assessment:
+        oneOf:
+        - $ref: '#/$defs/SemanticAssessment'
+        - $ref: '#/$defs/SemanticReference'
+    required: []
+    additionalProperties: false
+    anyOf:
+    - required:
+      - format
+    - required:
+      - $ref
+    not:
+      required:
+      - spec
+      - $ref
+  LegacyAssessedPayloadProfile:
+    type: object
+    properties:
+      artifact:
+        $ref: '#/$defs/SemanticProfile'
+      artifactVersion: *id001
+      assessment:
+        $ref: '#/$defs/SemanticAssessment'
+      report:
+        $ref: '#/$defs/SemanticReference'
+      method: *id003
+    required:
+    - artifact
+    additionalProperties: false
+    deprecated: true
+    description: Earlier RC wrapper. For new profiles, put annotation and assessment fields on the payload profile itself.
   PayloadSemanticProfile:
     oneOf:
-    - $ref: '#/$defs/SemanticProfile'
-    - type: object
-      properties:
-        artifact:
-          $ref: '#/$defs/SemanticProfile'
-        artifactVersion: *id001
-        assessment:
-          $ref: '#/$defs/SemanticAssessment'
-        report:
-          $ref: '#/$defs/SemanticReference'
-        method: *id003
-      required:
-      - artifact
-      additionalProperties: false
+    - $ref: '#/$defs/PayloadSemanticDocument'
+    - $ref: '#/$defs/LegacyAssessedPayloadProfile'
   SemanticObject:
     type: object
     properties:
@@ -1275,8 +1304,8 @@ $defs:
               enum:
               - vocabulary-service
               - semantic-repository
-            url: *id004
-            apiURL: *id004
+            url: *id007
+            apiURL: *id007
             description: *id001
           required:
           - name
