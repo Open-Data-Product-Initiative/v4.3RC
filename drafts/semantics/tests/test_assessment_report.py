@@ -2,6 +2,7 @@
 import copy
 import importlib.util
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -36,12 +37,49 @@ class AssessmentReportTests(unittest.TestCase):
     def test_method_options_are_listed_in_each_attribute_row(self):
         rows = (HERE / 'data-semantics.md').read_text().splitlines()
         methods = self.schema['$defs']['matchingMethod']['enum']
-        for attribute in ('assessment.method', 'confidenceMethod'):
+        for attribute, count in [('assessment.method', 1), ('confidenceMethod', 2)]:
             with self.subTest(attribute=attribute):
-                row, = [line for line in rows if line.startswith(f'| **{attribute}** |')]
-                options = row.split('|')[3]
-                self.assertCountEqual([value.strip() for value in options.split(',')],
-                                      [f'`{method}`' for method in methods])
+                matches = [line for line in rows if line.startswith(f'| **{attribute}** |')]
+                self.assertEqual(len(matches), count)
+                for row in matches:
+                    options = row.split('|')[3]
+                    self.assertCountEqual([value.strip() for value in options.split(',')],
+                                          [f'`{method}`' for method in methods])
+
+    def test_semantics_attribute_tables_cover_the_schema(self):
+        doc = (HERE / 'data-semantics.md').read_text()
+        collection = json.loads((HERE / 'schema/semantics.json').read_text())
+        defs = collection['$defs']
+        wrapper = defs['PayloadSemanticProfile']['oneOf'][1]
+        expected = {
+            '# Payload semantics': set(collection['properties']) | {'semantics', 'payloads.default', '$ref'},
+            '## Semantic document fields': defs['SemanticDocument']['properties'],
+            '## Shared vocabulary sources': collection['properties']['sources']['items']['properties'],
+            '## Assessment': set(wrapper['properties']) | {'report.$ref'} | {
+                f'assessment.{key}' for key in defs['SemanticAssessment']['properties']},
+            '## Interoperable assessment report profile': self.schema['properties'],
+        }
+        for heading, properties in expected.items():
+            with self.subTest(heading=heading):
+                section = doc.split(heading + '\n', 1)[1].split('\n#', 1)[0]
+                rows = re.findall(r'^\| \*\*([^*]+)\*\* \|', section, re.M)
+                self.assertCountEqual(rows, list(properties))
+
+    def test_report_scoring_rows_identify_the_schema_field(self):
+        doc = (HERE / 'data-semantics.md').read_text()
+        section = doc.split('### Field and candidate scores\n', 1)[1]
+        paths = re.findall(r'^\| \*\*([^*]+)\*\* \|', section, re.M)
+        self.assertIn('fields[].mapping.confidence', paths)
+        self.assertIn('fields[].candidates[].confidence', paths)
+        for path in paths:
+            with self.subTest(path=path):
+                node = self.schema
+                for key in path.split('.'):
+                    node = node['properties'][key.removesuffix('[]')]
+                    if key.endswith('[]'):
+                        node = node['items']
+                    if '$ref' in node:
+                        node = self.schema['$defs'][node['$ref'].split('/')[-1]]
 
     def test_matching_methods_in_product_and_report(self):
         product_schema = json.loads((HERE / 'schema/odps.json').read_text())
