@@ -1167,6 +1167,15 @@ $defs:
   SemanticDocument:
     type: object
     properties:
+      method: &id003
+        type: string
+        enum:
+        - exact
+        - normalized-levenshtein
+        - jaro-winkler
+        - jaccard
+        - mixed
+        description: Algorithm used to match payload field labels to candidate vocabulary terms.
       format:
         type: string
         enum:
@@ -1223,15 +1232,7 @@ $defs:
         - invalid
         - notEvaluated
       summary: *id001
-      method: &id003
-        type: string
-        enum:
-        - exact
-        - normalized-levenshtein
-        - jaro-winkler
-        - jaccard
-        - mixed
-        description: Candidate matching method used for this assessment.
+      method: *id003
       assessedAt:
         type: string
         format: date-time
@@ -1249,7 +1250,7 @@ $defs:
           $ref: '#/$defs/SemanticAssessment'
         report:
           $ref: '#/$defs/SemanticReference'
-        confidenceMethod: *id003
+        method: *id003
       required:
       - artifact
       additionalProperties: false

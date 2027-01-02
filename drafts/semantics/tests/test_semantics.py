@@ -56,7 +56,9 @@ class SemanticsTests(unittest.TestCase):
         self.assertEqual(self.check()[0], [])
         for payload in semantics['payloads'].values():
             Draft202012Validator(profile).validate(payload)
+        self.assertEqual(semantics['payloads']['transactions']['method'], 'jaccard')
         artifact = semantics['payloads']['default']
+        self.assertEqual(artifact['method'], 'exact')
         self.assertEqual(json.loads(artifact['spec'])['@context']['accountId'],
                          'https://example.org/glossary/account-id')
         external = self.path.parent / semantics['payloads']['transactions']['$ref']
@@ -64,7 +66,7 @@ class SemanticsTests(unittest.TestCase):
                          'https://example.org/glossary/transaction-id')
         self.assertFalse(Draft202012Validator(collection).is_valid({'productSemantics': {}}))
         formats = profile['$defs']['SemanticDocument']['properties']['format']['enum']
-        format_row, = [line for line in docs.splitlines() if line.startswith('| **payloads.default.format** |')]
+        format_row, = [line for line in docs.splitlines() if line.startswith('| **payloads.{profile}.format** |')]
         options, description = format_row.split('|')[3:5]
         for schema_link in ('[mapping-schema]', '[field-schema]', '[mapping-shapes]'):
             self.assertIn(schema_link, description)
@@ -82,6 +84,33 @@ class SemanticsTests(unittest.TestCase):
         self.assertIn('method', assessment)
         self.assertIn('mappingConfidence', assessment)
 
+    def test_payload_matching_method_with_or_without_assessment(self):
+        schemas = [Draft202012Validator(json.loads((HERE / 'schema' / filename).read_text()))
+                   for filename in ('odps.json', 'semantics.json', 'payload-profile.json')]
+        forms = [{'format': 'application/json', 'spec': '{}'},
+                 {'format': 'application/json', '$ref': 'annotations.json'},
+                 {'artifact': {'$ref': 'annotations.json'}, 'assessment': {'method': 'exact'}}]
+        methods = ('exact', 'normalized-levenshtein', 'jaro-winkler', 'jaccard', 'mixed')
+        cases = [('method', method, True) for method in methods]
+        cases.extend([('method', 78, False), ('method', 'unknown', False),
+                      ('confidenceMethod', 'exact', False)])
+        for form in forms:
+            for key, value, valid in cases:
+                with self.subTest(form=form, key=key, value=value):
+                    profile = {**form, key: value}
+                    semantics = {'payloads': {'default': profile}}
+                    product = {**self.product, 'product': {'semantics': semantics}}
+                    for schema, instance in zip(schemas, (product, semantics, profile)):
+                        self.assertEqual(schema.is_valid(instance), valid)
+
+    def test_matching_method_on_named_referenced_profile(self):
+        profile_path = self.sem_path.parent / 'transaction-profile.yaml'
+        self.sem['payloads']['transactions'] = {'$ref': profile_path.name}
+        for method, valid in [('jaccard', True), ('unknown', False)]:
+            profile_path.write_text(yaml.safe_dump({'format': 'text/turtle', '$ref': 'transactions.ttl',
+                                                    'method': method}))
+            self.assertEqual(not self.check()[0], valid)
+
     def test_sdk_generated_semantics_profile_and_assessment_wrapper(self):
         # Captured from the SDK Semantics exporter with stubbed vocabulary search.
         snippet = json.loads((HERE / 'tests/fixtures/sdk-semantics-snippet.json').read_text())
@@ -98,10 +127,10 @@ class SemanticsTests(unittest.TestCase):
         semantics['payloads']['default'] = {
             'artifact': semantics['payloads']['default'],
             'report': {'$ref': './assessment.json'},
-            'confidenceMethod': artifact['confidenceMethod'],
+            'method': artifact['confidenceMethod'],
         }
         self.assertEqual(list(check.iter_errors(semantics)), [])
-        semantics['payloads']['default']['confidenceMethod'] = ''
+        semantics['payloads']['default']['method'] = ''
         self.assertTrue(list(check.iter_errors(semantics)))
 
     def test_42_product_without_semantics_valid(self):

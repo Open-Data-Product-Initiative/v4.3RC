@@ -20,6 +20,17 @@
     "SemanticDocument": {
       "type": "object",
       "properties": {
+        "method": {
+          "type": "string",
+          "enum": [
+            "exact",
+            "normalized-levenshtein",
+            "jaro-winkler",
+            "jaccard",
+            "mixed"
+          ],
+          "description": "Algorithm used to match payload field labels to candidate vocabulary terms."
+        },
         "format": {
           "type": "string",
           "enum": [
@@ -136,7 +147,7 @@
             "jaccard",
             "mixed"
           ],
-          "description": "Candidate matching method used for this assessment."
+          "description": "Algorithm used to match payload field labels to candidate vocabulary terms."
         },
         "assessedAt": {
           "type": "string",
@@ -167,7 +178,7 @@
             "report": {
               "$ref": "#/$defs/SemanticReference"
             },
-            "confidenceMethod": {
+            "method": {
               "type": "string",
               "enum": [
                 "exact",
@@ -176,7 +187,7 @@
                 "jaccard",
                 "mixed"
               ],
-              "description": "Candidate matching method used for this assessment."
+              "description": "Algorithm used to match payload field labels to candidate vocabulary terms."
             }
           },
           "required": [
