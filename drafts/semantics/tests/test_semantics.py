@@ -67,79 +67,25 @@ class SemanticsTests(unittest.TestCase):
         self.assertFalse(Draft202012Validator(collection).is_valid({'productSemantics': {}}))
         formats = profile['$defs']['SemanticDocument']['properties']['format']['enum']
         format_row, = [line for line in docs.splitlines() if line.startswith('| **payloads.{profile}.format** |')]
-        options, description = format_row.split('|')[3:5]
-        self.assertIn('(#annotation-schemas)', description)
+        options = format_row.split('|')[3]
         self.assertCountEqual([value.strip() for value in options.split(',')],
                               [f'`{media_type}`' for media_type in formats])
 
-    def test_declared_annotation_schema_validates_inline_and_referenced_content(self):
-        # The profile and its annotation are in different directories. Resolve schema at the profile.
-        profile_path = self.sem_path.parent / 'account-profile.yaml'
-        annotation = self.root / 'examples/annotations/account.jsonld'
-        schema_ref = '../schemas/account-context.schema.json'
-        valid = {'@context': {'accountId': 'https://example.org/glossary/account-id'}}
-        for external in (False, True):
-            for content, expected_valid in ((valid, True), ({'@context': {}}, False)):
-                with self.subTest(external=external, content=content):
-                    profile = {'format': 'application/ld+json', 'schema': schema_ref}
-                    if external:
-                        annotation.write_text(json.dumps(content))
-                        profile['$ref'] = '../annotations/account.jsonld'
-                    else:
-                        profile['spec'] = json.dumps(content)
-                    profile_path.write_text(yaml.safe_dump(profile))
-                    errors, unchecked = self.check()
-                    self.assertEqual(not errors, expected_valid, errors)
-                    self.assertFalse(any('payload default:' in message for message in unchecked))
-
-    def test_annotation_schema_missing_absent_and_unchecked(self):
-        profile = {'format': 'application/json', 'spec': '{}'}
-        self.sem['payloads']['default'] = profile
-        errors, unchecked = self.check()
-        self.assertFalse(errors)
-        self.assertIn('payload default: no annotation schema declared', unchecked)
-        for value in ('', 10, {'$ref': './schema.json'}, 'a b'):
-            with self.subTest(value=value):
-                profile['schema'] = value
-                self.assertTrue(self.check()[0])
-        profile['schema'] = './missing.json'
-        self.assertTrue(any('annotation schema file not found' in e for e in self.check()[0]))
-        profile['schema'] = 'https://example.org/shapes.ttl'
-        errors, unchecked = self.check()
-        self.assertFalse(errors)
-        self.assertTrue(any('annotation schema not checked offline' in msg for msg in unchecked))
-
-    def test_local_annotation_schema_fragments_and_offline_dependencies(self):
-        rules = self.sem_path.parent / 'rules.json'
-        rules.write_text(json.dumps({'$defs': {'id': {'type': 'integer'}}}))
-        profile = {'format': 'application/json', 'schema': './rules.json#/$defs/id', 'spec': '42'}
-        self.sem['payloads']['default'] = profile
-        self.assertEqual(self.check()[0], [])
-        profile['spec'] = '"account"'
-        self.assertTrue(self.check()[0])
-        profile['schema'] = './rules.json#missing'
-        self.assertTrue(self.check()[0])
-        profile['schema'] = './rules.json'
-        rules.write_text(json.dumps({'$ref': 'https://example.org/other.schema.json'}))
-        errors, unchecked = self.check()
-        self.assertFalse(errors)
-        self.assertTrue(any('dependency not resolved offline' in msg for msg in unchecked))
-
-    def test_annotation_schema_table_matches_export_formats(self):
-        main, section = (HERE / 'data-semantics.md').read_text().split('## Annotation schemas\n')
-        for field in ('format', 'schema', 'spec', '$ref'):
-            row, = [line for line in main.splitlines() if line.startswith(f'| **payloads.{{profile}}.{field}** |')]
-            self.assertIn('(#annotation-schemas)', row)
-        formats_by_schema = {}
-        for line in section.splitlines():
-            if line.startswith('|') and '`' in line:
-                _, _, media_types, link, _ = line.split('|')
-                schema_link, = re.findall(r'\]\[([^\]]+)\]', link)
-                formats_by_schema.setdefault(schema_link, []).extend(re.findall(r'`([^`]+)`', media_types))
-        self.assertCountEqual(formats_by_schema['mapping-schema'], ['application/json', 'application/yaml'])
-        self.assertEqual(formats_by_schema['field-schema'], ['application/json'])
-        formats = validator.SCHEMA['$defs']['PayloadSemanticDocument']['properties']['format']['enum']
-        self.assertCountEqual(formats_by_schema['mapping-shapes'], set(formats) - {'application/json', 'application/yaml'})
+    def test_payload_profile_rejects_annotation_schema(self):
+        schema_dir = HERE / 'schema'
+        profile_validator = Draft202012Validator(json.loads((schema_dir / 'payload-profile.json').read_text()))
+        collection_validator = Draft202012Validator(json.loads((schema_dir / 'semantics.json').read_text()))
+        product_validator = Draft202012Validator(validator.SCHEMA)
+        for extra in ({}, {'schema': 'schema.json'}, {'schema': {'type': 'object'}},
+                      {'schema': {'$ref': 'schema.json'}}):
+            with self.subTest(extra=extra):
+                profile = {'format': 'application/json', 'spec': '{}', **extra}
+                semantics = {'payloads': {'default': profile}}
+                product = copy.deepcopy(self.product)
+                product['product']['semantics'] = semantics
+                for checker, document in ((profile_validator, profile), (collection_validator, semantics),
+                                          (product_validator, product)):
+                    self.assertEqual(checker.is_valid(document), not extra)
 
     def test_assessment_example_is_nested_in_a_valid_semantics_object(self):
         docs = (HERE / 'data-semantics.md').read_text()

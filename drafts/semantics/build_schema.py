@@ -93,13 +93,6 @@ semver = {
 }
 payload_document = closed({
     **doc['properties'],
-    'schema': {
-        **uri,
-        'description': ('Validation rules for the annotation content supplied by spec or $ref, '
-                        'such as a JSON Schema or SHACL shapes. Resolve relative references against '
-                        'the document containing the payload profile. Omission means no annotation schema declared.'),
-        'examples': ['./schemas/account-context.schema.json'],
-    },
     'version': semver,
     'assessment': {'oneOf': [ref('SemanticAssessment'), ref('SemanticReference')]},
 })

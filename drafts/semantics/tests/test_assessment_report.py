@@ -55,14 +55,12 @@ class AssessmentReportTests(unittest.TestCase):
         children = [prefix + '.' + name for name in defs['SemanticAssessment']['properties']]
         children.append(prefix + '.$ref')
         expected.update(children)
-        main, schemas = doc.split('## Annotation schemas\n')
-        rows = re.findall(r'^\| \*\*([^*]+)\*\* \|', main, re.M)
+        rows = re.findall(r'^\| \*\*([^*]+)\*\* \|', doc, re.M)
         self.assertCountEqual(rows, expected)
         first_child = rows.index(prefix) + 1
         self.assertCountEqual(rows[first_child:first_child + len(children)], children)
-        for section in (main, schemas):
-            self.assertEqual(len(re.findall(r'(?m)(?:^\|[^\n]*\n)+', section)), 1)
-        report_row, = [line for line in main.splitlines() if line.startswith(f'| **{prefix}.$ref** |')]
+        self.assertEqual(len(re.findall(r'(?m)(?:^\|[^\n]*\n)+', doc)), 1)
+        report_row, = [line for line in doc.splitlines() if line.startswith(f'| **{prefix}.$ref** |')]
         self.assertIn('(schema/assessment-report.json)', report_row)
         self.assertIn('(semantics-examples/assessment-report.json)', report_row)
         self.assertIn('<a id="assessment"></a>', doc)
@@ -253,7 +251,7 @@ class AssessmentReportTests(unittest.TestCase):
             self.assertIn('schema/assessment-report.json', semantics)
             self.assertIn('/faq/semantics.md#interoperable-assessment-report-profile)', semantics)
             self.assertEqual([line for line in semantics.splitlines() if line.startswith('## ')],
-                             ['## Object attributes', '## Annotation schemas'])
+                             ['## Object attributes'])
             self.assertNotIn('  - assessment-methods', (staged / 'source/index.html.md').read_text())
 
     def test_process_stages_capture_inputs_and_intermediate_results(self):

@@ -7,11 +7,7 @@ import sys
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 import yaml
-from jsonschema import Draft202012Validator, FormatChecker, SchemaError
-from jsonschema.validators import validator_for
-from referencing import Registry
-from referencing.exceptions import NoSuchAnchor, PointerToNowhere, Unresolvable
-from referencing.jsonschema import DRAFT202012
+from jsonschema import Draft202012Validator, FormatChecker
 
 HERE = Path(__file__).resolve().parent
 SCHEMA = json.loads((HERE / 'schema/odps.json').read_text())
@@ -160,60 +156,11 @@ def check(path):
         except Exception as exc:
             errors.append(f"{label}: invalid Turtle: {exc}")
 
-    def check_annotation(content, fmt, profile, base, label):
-        ref = profile.get('schema')
-        if ref is None:
-            parse_content(content, fmt, label)
-            return
-        if fmt == 'text/turtle':
-            parse_content(content, fmt, label)
-        parsed = urlsplit(ref)
-        if parsed.scheme or parsed.netloc or parsed.query:
-            unchecked.append(f'{label}: annotation schema not checked offline: {ref}')
-            return
-        target = (base.parent / unquote(parsed.path)).resolve() if parsed.path else base
-        if not target.is_file():
-            errors.append(f'{label}: annotation schema file not found: {ref}')
-            return
-        if target.suffix.lower() not in ('.json', '.yaml', '.yml'):
-            unchecked.append(f'{label}: annotation schema requires an external validator: {ref}')
-            return
-        if fmt not in ('application/json', 'application/ld+json', 'application/yaml'):
-            unchecked.append(f'{label}: annotation media type not checked with JSON Schema: {fmt}')
-            return
-        try:
-            schema = load(target)
-            # Resolve fragments within this document, without fetching external dependencies.
-            resource = DRAFT202012.create_resource(schema)
-            registry = Registry().with_resource(target.as_uri(), resource)
-            uri = target.as_uri() + ('#' + parsed.fragment if parsed.fragment else '')
-            selected = registry.resolver().lookup(uri).contents
-            if not isinstance(selected, (dict, bool)):
-                raise ValueError('expected a JSON Schema object or boolean')
-            dialect = Draft202012Validator
-            if isinstance(selected, dict) and '$schema' in selected:
-                dialect = validator_for(selected, default=None)
-                if dialect is None:
-                    unchecked.append(f'{label}: unsupported annotation schema dialect: {ref}')
-                    return
-            dialect.check_schema(selected)
-            instance = yaml.safe_load(content) if fmt == 'application/yaml' else json.loads(content)
-            rule = dialect({'$ref': uri}, format_checker=FORMAT_CHECKER, registry=registry)
-            for issue in rule.iter_errors(instance):
-                errors.append(f'{label}: annotation at {issue.json_path} fails {ref}: {issue.message}')
-        except (NoSuchAnchor, PointerToNowhere) as exc:
-            errors.append(f'{label}: invalid annotation schema fragment: {exc}')
-        except Unresolvable as exc:
-            unchecked.append(f'{label}: annotation schema dependency not resolved offline: {exc}')
-        except (OSError, ValueError, KeyError, IndexError, TypeError, SchemaError, yaml.YAMLError) as exc:
-            errors.append(f'{label}: cannot validate annotation against {ref}: {exc}')
-
     def document(value, base, container, label, payload=False):
         value, base, container = resolve(value, base, container, allow_artifact=True)
         if value is None:
             return
         if isinstance(value, tuple) and value[0] == 'semantic-artifact':
-            unchecked.append(f'{label}: no annotation schema declared')
             parse_content(value[1], value[2] or 'unknown', label)
             return
         if payload and isinstance(value, dict) and 'artifact' in value:
@@ -232,23 +179,17 @@ def check(path):
         shape(value, 'PayloadSemanticDocument' if payload else 'SemanticDocument')
         if len(errors) != previous_errors or not isinstance(value, dict):
             return
-        if 'schema' not in value:
-            unchecked.append(f'{label}: no annotation schema declared')
         if '$ref' in value.get('assessment', {}):
             unchecked.append(f'{label}: assessment report not checked')
         for source in value.get('sources', []):
             if source not in sources:
                 errors.append(f'{label}: unknown source {source}')
         if 'spec' in value:
-            check_annotation(value['spec'], value['format'], value, base, label)
+            parse_content(value['spec'], value['format'], label)
         elif '$ref' in value:
-            annotation, annotation_path, _ = resolve({'$ref': value['$ref']}, base, container, annotation_format=value.get('format', 'unspecified format'))
+            annotation, _, _ = resolve({'$ref': value['$ref']}, base, container, annotation_format=value.get('format', 'unspecified format'))
             if annotation is not None:
-                fmt = annotation[2]
-                if fmt == 'unspecified format':
-                    fmt = {'.json': 'application/json', '.jsonld': 'application/ld+json',
-                           '.yaml': 'application/yaml', '.yml': 'application/yaml'}.get(annotation_path.suffix.lower(), fmt)
-                check_annotation(annotation[1], fmt, value, base, label)
+                parse_content(annotation[1], annotation[2], label)
         else:
             unchecked.append(f'{label}: semantic content not provided')
     for name, value in profiles.items():
