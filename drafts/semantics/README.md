@@ -12,7 +12,7 @@ The release candidate proposes `FLUID` as a contract type, an optional `scope` o
 
 `product.semantics.sources` is an optional, nonempty list of service objects. Each service requires `name` and `url`. It may also specify `id`, `type`, `apiURL` and `description`. A document's optional, nonempty `sources` array names the source systems used for it. A reference uses the service name by default, or its `id` when supplied. These references must be unique within the semantics object. They are not an exhaustive vocabulary inventory or a claim about every statement. Do not put credentials or sensitive sample data in metadata. A semantics object requires `payloads.default`, including after external resolution. Sources are optional.
 
-An optional [payload assessment](assessment-methods.md#payload-semantics-assessment) uses a payload profile wrapper with an `artifact` document or standalone reference and separate `assessment`. `artifactVersion` can identify the version of a referenced artifact. Scores are method-specific and do not imply semantic correctness, review or approval. The checker validates the assessment envelope and compares versions when both are inline; it does not verify assessment claims, reports, scope or the version of referenced artifacts.
+An optional [payload assessment](data-semantics.md#assessment) uses a payload profile wrapper with an `artifact` document or standalone reference and separate `assessment`. `artifactVersion` can identify the version of a referenced artifact. Scores are method-specific and do not imply semantic correctness, review or approval. The checker validates the assessment envelope and compares versions when both are inline; it does not verify assessment claims, reports, scope or the version of referenced artifacts.
 
 An optional interoperable assessment report development profile is defined by
 [`schema/assessment-report.json`](schema/assessment-report.json), the
@@ -32,7 +32,7 @@ Install the declared `requirements-dev.txt` dependencies, including
 checker is unavailable, the report checker fails rather than silently skipping it.
 This independent check does not prove all phases were reported, resolve references,
 verify evidence, or prove semantic correctness, review or calibration. The payload assessment and the interoperable report use the same fixed list of
-[candidate matching methods](assessment-methods.md#candidate-matching-methods).
+[candidate matching methods](data-semantics.md#candidate-matching-methods).
 
 ## References and portability
 
