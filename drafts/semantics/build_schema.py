@@ -38,8 +38,48 @@ source = closed({
     'apiURL': uri,
     'description': string,
 }, ['name', 'url'])
-score = {'type': 'integer', 'minimum': 0, 'maximum': 100}
-assessment = closed({**{name: score for name in ('overallScore', 'coverage', 'mappingConfidence', 'semanticCompleteness', 'consistency', 'traceability')}, 'structuralValidity': {'type': 'string', 'enum': ['valid', 'invalid', 'notEvaluated']}, 'summary': string, 'assessedAt': {'type': 'string', 'format': 'date-time'}})
+score_descriptions = {
+    'overallScore': (
+        'Overall result across the stated assessment scope. 0 is the minimum (lowest overall result) '
+        'and 100 is the maximum (highest overall result) under the stated calculation. Document the '
+        'calculation in the report.'
+    ),
+    'coverage': (
+        'Share of assessed fields described or mapped. 0 is the minimum (no coverage) and 100 is the '
+        'maximum (full coverage) under the stated coverage calculation.'
+    ),
+    'mappingConfidence': (
+        'Estimated confidence in the assessed mappings. 0 is the minimum (least confidence) and 100 is '
+        'the maximum (greatest confidence) on the stated scale. Document how confidence was estimated '
+        'in the report.'
+    ),
+    'semanticCompleteness': (
+        'How fully the annotations supply the information needed to use the payload, such as '
+        'measurement units. 0 is the minimum (none of the assessed information is supplied) and 100 is '
+        'the maximum (all of it is supplied).'
+    ),
+    'consistency': (
+        'Agreement among the assessed descriptions and sources. 0 is the minimum (least agreement) and '
+        '100 is the maximum (full agreement) under the stated criteria.'
+    ),
+    'traceability': (
+        'Availability of supporting evidence or provenance for the assessed mappings. 0 is the minimum '
+        '(none of the mappings can be traced) and 100 is the maximum (all of them can be traced).'
+    ),
+}
+assessment = closed({
+    **{
+        name: {'type': 'integer', 'minimum': 0, 'maximum': 100, 'description': description}
+        for name, description in score_descriptions.items()
+    },
+    'structuralValidity': {'type': 'string', 'enum': ['valid', 'invalid', 'notEvaluated']},
+    'summary': string,
+    'assessedAt': {'type': 'string', 'format': 'date-time'},
+})
+assessment['description'] = (
+    'Higher scores indicate more of the measured property. Omit an unmeasured score. '
+    'Treat an absent score as unknown and preserve a measured zero.'
+)
 # SemVer 2.0.0 (https://semver.org/). Use ASCII digits and require the full string.
 version_number = r'(?:0|[1-9][0-9]*)'
 prerelease_id = rf'(?:{version_number}|[0-9]*[A-Za-z-][0-9A-Za-z-]*)'

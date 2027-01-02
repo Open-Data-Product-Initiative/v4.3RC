@@ -385,6 +385,19 @@ class SemanticsTests(unittest.TestCase):
                         self.assertFalse(schema.is_valid(product))
                 del access[name]['semantics']
 
+    def test_each_assessment_score_documents_its_scale(self):
+        docs = (HERE / 'data-semantics.md').read_text().splitlines()
+        assessment = validator.SCHEMA['$defs']['SemanticAssessment']
+        for field, rule in assessment['properties'].items():
+            if rule['type'] == 'integer':
+                with self.subTest(field=field):
+                    row, = [line for line in docs if line.startswith(f'| **payloads.{{profile}}.assessment.{field}** |')]
+                    self.assertIn(rule['description'], row)
+                    self.assertIn(f"{rule['minimum']} is the minimum", rule['description'])
+                    self.assertIn(f"{rule['maximum']} is the maximum", rule['description'])
+        parent, = [line for line in docs if line.startswith('| **payloads.{profile}.assessment** |')]
+        self.assertIn(assessment['description'], parent)
+
     def test_assessment_scores_and_optional_values(self):
         wrapper = {'format': 'text/turtle', '$ref': './transactions.ttl', 'assessment': {}}
         self.sem['payloads']['transactions'] = wrapper

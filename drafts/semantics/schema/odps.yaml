@@ -1157,7 +1157,7 @@ $defs:
   SemanticReference:
     type: object
     properties:
-      $ref: &id007
+      $ref: &id006
         type: string
         format: uri-reference
         minLength: 1
@@ -1167,7 +1167,7 @@ $defs:
   SemanticDocument:
     type: object
     properties:
-      method: &id003
+      method: &id002
         type: string
         enum:
         - exact
@@ -1176,7 +1176,7 @@ $defs:
         - jaccard
         - mixed
         description: Algorithm used to match payload field labels to candidate vocabulary terms.
-      format: &id004
+      format: &id003
         type: string
         enum:
         - text/turtle
@@ -1191,13 +1191,13 @@ $defs:
         type: string
         minLength: 1
       description: *id001
-      sources: &id005
+      sources: &id004
         type: array
         items: *id001
         minItems: 1
         uniqueItems: true
       spec: *id001
-      $ref: &id006
+      $ref: &id005
         type: string
         format: uri-reference
         minLength: 1
@@ -1216,15 +1216,42 @@ $defs:
   SemanticAssessment:
     type: object
     properties:
-      overallScore: &id002
+      overallScore:
         type: integer
         minimum: 0
         maximum: 100
-      coverage: *id002
-      mappingConfidence: *id002
-      semanticCompleteness: *id002
-      consistency: *id002
-      traceability: *id002
+        description: Overall result across the stated assessment scope. 0 is the minimum (lowest overall result) and 100 is
+          the maximum (highest overall result) under the stated calculation. Document the calculation in the report.
+      coverage:
+        type: integer
+        minimum: 0
+        maximum: 100
+        description: Share of assessed fields described or mapped. 0 is the minimum (no coverage) and 100 is the maximum (full
+          coverage) under the stated coverage calculation.
+      mappingConfidence:
+        type: integer
+        minimum: 0
+        maximum: 100
+        description: Estimated confidence in the assessed mappings. 0 is the minimum (least confidence) and 100 is the maximum
+          (greatest confidence) on the stated scale. Document how confidence was estimated in the report.
+      semanticCompleteness:
+        type: integer
+        minimum: 0
+        maximum: 100
+        description: How fully the annotations supply the information needed to use the payload, such as measurement units.
+          0 is the minimum (none of the assessed information is supplied) and 100 is the maximum (all of it is supplied).
+      consistency:
+        type: integer
+        minimum: 0
+        maximum: 100
+        description: Agreement among the assessed descriptions and sources. 0 is the minimum (least agreement) and 100 is
+          the maximum (full agreement) under the stated criteria.
+      traceability:
+        type: integer
+        minimum: 0
+        maximum: 100
+        description: Availability of supporting evidence or provenance for the assessed mappings. 0 is the minimum (none of
+          the mappings can be traced) and 100 is the maximum (all of them can be traced).
       structuralValidity:
         type: string
         enum:
@@ -1237,11 +1264,13 @@ $defs:
         format: date-time
     required: []
     additionalProperties: false
+    description: Higher scores indicate more of the measured property. Omit an unmeasured score. Treat an absent score as
+      unknown and preserve a measured zero.
   PayloadSemanticDocument:
     type: object
     properties:
-      method: *id003
-      format: *id004
+      method: *id002
+      format: *id003
       version:
         type: string
         pattern: ^(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)(?:-(?:(?:0|[1-9][0-9]*)|[0-9]*[A-Za-z-][0-9A-Za-z-]*)(?:\.(?:(?:0|[1-9][0-9]*)|[0-9]*[A-Za-z-][0-9A-Za-z-]*))*)?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?(?![\s\S])
@@ -1250,9 +1279,9 @@ $defs:
         - 1.0.0
         - 2.1.0-rc.1+build.7
       description: *id001
-      sources: *id005
+      sources: *id004
       spec: *id001
-      $ref: *id006
+      $ref: *id005
       assessment:
         oneOf:
         - $ref: '#/$defs/SemanticAssessment'
@@ -1278,7 +1307,7 @@ $defs:
         $ref: '#/$defs/SemanticAssessment'
       report:
         $ref: '#/$defs/SemanticReference'
-      method: *id003
+      method: *id002
     required:
     - artifact
     additionalProperties: false
@@ -1309,8 +1338,8 @@ $defs:
               enum:
               - vocabulary-service
               - semantic-repository
-            url: *id007
-            apiURL: *id007
+            url: *id006
+            apiURL: *id006
             description: *id001
           required:
           - name
