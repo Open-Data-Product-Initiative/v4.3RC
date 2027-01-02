@@ -37,16 +37,15 @@ class AssessmentReportTests(unittest.TestCase):
     def test_method_options_are_listed_in_each_attribute_row(self):
         rows = (HERE / 'data-semantics.md').read_text().splitlines()
         methods = self.schema['$defs']['matchingMethod']['enum']
-        for attribute in ('method', 'payloads.{profile}.method'):
+        for attribute in ('payloads.{profile}.assessment.method', 'payloads.{profile}.method'):
             with self.subTest(attribute=attribute):
                 row, = [line for line in rows if line.startswith(f'| **{attribute}** |')]
                 options = row.split('|')[3]
                 self.assertCountEqual([value.strip() for value in options.split(',')],
                                       [f'`{method}`' for method in methods])
 
-    def test_semantics_attribute_tables_cover_the_schema(self):
+    def test_semantics_attribute_table_covers_the_schema(self):
         doc = (HERE / 'data-semantics.md').read_text()
-        semantics, assessment = doc.split('## Assessment\n')
         collection = json.loads((HERE / 'schema/semantics.json').read_text())
         defs = collection['$defs']
         expected = {'product.semantics', '$ref', 'payloads.{profile}', 'payloads.{profile}.report.$ref'}
@@ -54,13 +53,15 @@ class AssessmentReportTests(unittest.TestCase):
         expected.update('sources[].' + key for key in collection['properties']['sources']['items']['properties'])
         for schema in (defs['SemanticDocument'], defs['PayloadSemanticProfile']['oneOf'][1]):
             expected.update('payloads.{profile}.' + key for key in schema['properties'])
-        self.assertCountEqual(re.findall(r'^\| \*\*([^*]+)\*\* \|', semantics, re.M), expected)
-        assessment_rows = re.findall(r'^\| \*\*([^*]+)\*\* \|', assessment, re.M)
-        self.assertCountEqual(assessment_rows, defs['SemanticAssessment']['properties'].keys())
-        for section in (semantics, assessment):
-            self.assertEqual(len(re.findall(r'(?m)(?:^\|[^\n]*\n)+', section)), 1)
-            self.assertEqual(section.count('```yaml\n'), 1)
-            self.assertRegex(section, r'```\n\n\| <div')
+        prefix = 'payloads.{profile}.assessment'
+        children = [prefix + '.' + name for name in defs['SemanticAssessment']['properties']]
+        expected.update(children)
+        rows = re.findall(r'^\| \*\*([^*]+)\*\* \|', doc, re.M)
+        self.assertCountEqual(rows, expected)
+        first_child = rows.index(prefix) + 1
+        self.assertCountEqual(rows[first_child:first_child + len(children)], children)
+        self.assertEqual(len(re.findall(r'(?m)(?:^\|[^\n]*\n)+', doc)), 1)
+        self.assertIn('<a id="assessment"></a>', doc)
 
     def test_matching_methods_in_product_and_report(self):
         product_schema = json.loads((HERE / 'schema/odps.json').read_text())
@@ -253,7 +254,7 @@ class AssessmentReportTests(unittest.TestCase):
             self.assertIn('schema/assessment-report.json', semantics)
             self.assertIn('/faq/semantics.md#interoperable-assessment-report-profile)', semantics)
             self.assertEqual([line for line in semantics.splitlines() if line.startswith('## ')],
-                             ['## Object attributes', '## Assessment'])
+                             ['## Object attributes'])
             self.assertNotIn('  - assessment-methods', (staged / 'source/index.html.md').read_text())
 
     def test_process_stages_capture_inputs_and_intermediate_results(self):

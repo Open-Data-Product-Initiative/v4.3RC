@@ -33,6 +33,22 @@ product:
         $ref: ./annotations/transactions.jsonld
 ```
 
+```yaml
+product:
+  semantics:
+    payloads:
+      default:
+        artifact:
+          $ref: ./weather-semantics.json
+        assessment:
+          method: exact
+          assessedAt: '2026-12-09T10:00:00Z'
+          mappingConfidence: 78
+          coverage: 67
+        report:
+          $ref: ./assessment-report.json
+```
+
 | <div style="width:150px">Element name</div> | Type | Options | Description |
 |---|---|---|---|
 | **product.semantics** | object | — | Optional. Describes the delivered payloads inline or through a standalone `$ref`. |
@@ -56,46 +72,19 @@ product:
 | **payloads.{profile}.$ref** | string | Nonempty URI-reference | Optional. With `format`, points to the annotation content in that media type. A standalone `$ref` can also reference an entire ODPS profile. |
 | **payloads.{profile}.artifact** | object | — | Required for an assessed profile. Place the annotation fields (`format`, `spec`, `$ref`, `version`, `description`, `sources`) inside `artifact`, or supply a standalone reference. |
 | **payloads.{profile}.artifactVersion** | string | — | Optional. Identifies the annotation version. Must match the inline artifact’s `version` when both are supplied. Supply nonempty text. |
-| **payloads.{profile}.assessment** | object | — | Optional. Holds the [assessment fields](#assessment) for this payload, including the matching method, coverage, and mapping confidence. |
+| **payloads.{profile}.assessment** | object | — | <a id="assessment"></a><a id="payload-assessment-reports-and-methods"></a><a id="payload-semantics-assessment"></a><a id="assessment-summary-fields"></a>Optional. Summarizes the assessment of this payload. Omit unavailable scores. Zero records a measured result. |
+| **payloads.{profile}.assessment.method** | string | `exact`, `normalized-levenshtein`, `jaro-winkler`, `jaccard`, `mixed` | <a id="candidate-matching-methods"></a>Optional. Names the matching algorithm used in this assessment run. Exact compares normalized labels, normalized Levenshtein measures edit distance, Jaro-Winkler weights common prefixes, and Jaccard compares token overlap. Mixed uses the highest available component score. [Choosing a matching method](https://github.com/Open-Data-Product-Initiative/odps-knowledge-base/blob/10e9f6e4465454a24420cae60db950b61fc48c0e/faq/semantics.md#choose-a-matching-method) |
+| **payloads.{profile}.assessment.mappingConfidence** | integer | 0–100 | Optional. Records a numeric confidence score for the assessed mappings. Document how the score was estimated in the report. |
+| **payloads.{profile}.assessment.assessedAt** | string | RFC 3339 date-time | Optional. Records when the assessment took place. |
+| **payloads.{profile}.assessment.summary** | string | — | Optional. Describes the scope, findings or limitations. Supply nonempty text. |
+| **payloads.{profile}.assessment.coverage** | integer | 0–100 | Optional. Measures the share of assessed fields described or mapped under the stated coverage calculation. |
+| **payloads.{profile}.assessment.overallScore** | integer | 0–100 | Optional. Summarizes the assessment across its stated scope. Document the calculation in the report. |
+| **payloads.{profile}.assessment.semanticCompleteness** | integer | 0–100 | Optional. Measures how fully the annotations describe information needed for use, such as measurement units. |
+| **payloads.{profile}.assessment.consistency** | integer | 0–100 | Optional. Measures agreement among the assessed descriptions and sources. |
+| **payloads.{profile}.assessment.traceability** | integer | 0–100 | Optional. Measures the availability of supporting evidence or provenance. |
+| **payloads.{profile}.assessment.structuralValidity** | string | `valid`, `invalid`, `notEvaluated` | Optional. `valid` and `invalid` record the outcome of a structural check. Use `notEvaluated` when the check was skipped. |
 | **payloads.{profile}.report** | object | — | Optional. A standalone `$ref` links to detailed assessment evidence. |
 | **payloads.{profile}.report.$ref** | string | Nonempty URI-reference | <a id="assessment-report"></a><a id="interoperable-assessment-report-profile"></a><a id="field-and-candidate-scores"></a>Required when `report` is present. Identifies the report document. [RC report schema](schema/assessment-report.json) · [Report format and example in the Knowledge Base](https://github.com/Open-Data-Product-Initiative/odps-knowledge-base/blob/02b6d8622952f35adfd9cbb3049d6b2a3d5f104b/faq/semantics.md#interoperable-assessment-report-profile). |
-
-## Assessment
-
-<a id="payload-assessment-reports-and-methods"></a>
-<a id="payload-semantics-assessment"></a>
-<a id="assessment-summary-fields"></a>
-
-These fields belong to `product.semantics.payloads.{profile}.assessment` for any payload profile. Omit unavailable scores. Zero records a measured result.
-
-```yaml
-product:
-  semantics:
-    payloads:
-      default:
-        artifact:
-          $ref: ./weather-semantics.json
-        assessment:
-          method: exact
-          assessedAt: '2026-12-09T10:00:00Z'
-          mappingConfidence: 78
-          coverage: 67
-        report:
-          $ref: ./assessment-report.json
-```
-
-| <div style="width:150px">Element name</div> | Type | Options | Description |
-|---|---|---|---|
-| **method** | string | `exact`, `normalized-levenshtein`, `jaro-winkler`, `jaccard`, `mixed` | <a id="candidate-matching-methods"></a>Optional. Names the matching algorithm used in this assessment run. Exact compares normalized labels, normalized Levenshtein measures edit distance, Jaro-Winkler weights common prefixes, and Jaccard compares token overlap. Mixed uses the highest available component score. [Choosing a matching method](https://github.com/Open-Data-Product-Initiative/odps-knowledge-base/blob/10e9f6e4465454a24420cae60db950b61fc48c0e/faq/semantics.md#choose-a-matching-method) |
-| **mappingConfidence** | integer | 0–100 | Optional. Records a numeric confidence score for the assessed mappings. Document how the score was estimated in the report. |
-| **assessedAt** | string | RFC 3339 date-time | Optional. Records when the assessment took place. |
-| **summary** | string | — | Optional. Describes the scope, findings or limitations. Supply nonempty text. |
-| **coverage** | integer | 0–100 | Optional. Measures the share of assessed fields described or mapped under the stated coverage calculation. |
-| **overallScore** | integer | 0–100 | Optional. Summarizes the assessment across its stated scope. Document the calculation in the report. |
-| **semanticCompleteness** | integer | 0–100 | Optional. Measures how fully the annotations describe information needed for use, such as measurement units. |
-| **consistency** | integer | 0–100 | Optional. Measures agreement among the assessed descriptions and sources. |
-| **traceability** | integer | 0–100 | Optional. Measures the availability of supporting evidence or provenance. |
-| **structuralValidity** | string | `valid`, `invalid`, `notEvaluated` | Optional. `valid` and `invalid` record the outcome of a structural check. Use `notEvaluated` when the check was skipped. |
 
 With the Open Data Products SDK and Open Semantics plugin installed, vocabulary lookups use the workspace SQLite database as a cache. Reusing fresh results for recurring fields reduces vocabulary-service requests and can speed up batch processing. [Cache setup and behavior](https://github.com/Open-Data-Product-Initiative/odps-knowledge-base/blob/10e9f6e4465454a24420cae60db950b61fc48c0e/faq/semantics.md#process-repeated-lookups-with-the-open-semantics-plugin)
 
