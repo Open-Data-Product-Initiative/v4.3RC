@@ -91,7 +91,12 @@ def check(path):
                 target_doc = document if target == base else load(target)
                 value = pointer(target_doc, unquote(parsed.fragment))
                 if allow_artifact and parsed.path and target.suffix.lower() in ('.yaml', '.yml', '.json'):
-                    is_profile = isinstance(value, dict) and (set(value) == {'$ref'} or ('format' in value and set(value) <= SCHEMA['$defs']['SemanticDocument']['properties'].keys()) or ('artifact' in value and set(value) <= {'artifact', 'artifactVersion', 'assessment', 'report', 'method'}))
+                    is_profile = isinstance(value, dict) and (
+                        (('format' in value or '$ref' in value)
+                         and value.keys() <= SCHEMA['$defs']['PayloadSemanticDocument']['properties'].keys())
+                        or ('artifact' in value
+                            and value.keys() <= SCHEMA['$defs']['LegacyAssessedPayloadProfile']['properties'].keys())
+                    )
                     if not is_profile:
                         unchecked.append(f'cannot determine whether {ref} is a semantic document or ODPS profile; content not checked')
                         return None, target, target_doc
@@ -171,18 +176,20 @@ def check(path):
                 document(value['artifact'], base, container, label)
             return
         previous_errors = len(errors)
-        shape(value, 'SemanticDocument')
+        shape(value, 'PayloadSemanticDocument' if payload else 'SemanticDocument')
         if len(errors) != previous_errors or not isinstance(value, dict):
             return
+        if '$ref' in value.get('assessment', {}):
+            unchecked.append(f'{label}: assessment report not checked')
         for source in value.get('sources', []):
             if source not in sources:
                 errors.append(f'{label}: unknown source {source}')
         if 'spec' in value:
             parse_content(value['spec'], value['format'], label)
         elif '$ref' in value:
-            annotation, _, _ = resolve({'$ref': value['$ref']}, base, container, annotation_format=value['format'])
+            annotation, _, _ = resolve({'$ref': value['$ref']}, base, container, annotation_format=value.get('format', 'unspecified format'))
             if annotation is not None:
-                parse_content(annotation[1], value['format'], label)
+                parse_content(annotation[1], annotation[2], label)
         else:
             unchecked.append(f'{label}: semantic content not provided')
     for name, value in profiles.items():

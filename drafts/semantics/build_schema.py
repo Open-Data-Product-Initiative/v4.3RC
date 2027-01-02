@@ -23,7 +23,7 @@ doc = closed({
     'description': string,
     'sources': {'type': 'array', 'items': string, 'minItems': 1, 'uniqueItems': True},
     'spec': string,
-    '$ref': {**uri, 'description': 'Location of the annotation content in the declared format.'},
+    '$ref': {**uri, 'description': 'Location of the annotation content.'},
 }, ['format'])
 doc['not'] = {'required': ['spec', '$ref']}
 source = closed({
@@ -40,7 +40,13 @@ source = closed({
 }, ['name', 'url'])
 score = {'type': 'integer', 'minimum': 0, 'maximum': 100}
 assessment = closed({**{name: score for name in ('overallScore', 'coverage', 'mappingConfidence', 'semanticCompleteness', 'consistency', 'traceability')}, 'structuralValidity': {'type': 'string', 'enum': ['valid', 'invalid', 'notEvaluated']}, 'summary': string, 'method': matching_method, 'assessedAt': {'type': 'string', 'format': 'date-time'}})
-payload_wrapper = closed({'artifact': ref('SemanticProfile'), 'artifactVersion': string, 'assessment': ref('SemanticAssessment'), 'report': ref('SemanticReference'), 'method': matching_method}, ['artifact'])
+payload_document = closed({
+    **doc['properties'],
+    'assessment': {'oneOf': [ref('SemanticAssessment'), ref('SemanticReference')]},
+})
+payload_document['anyOf'] = [{'required': ['format']}, {'required': ['$ref']}]
+payload_document['not'] = {'required': ['spec', '$ref']}
+legacy_wrapper = closed({'artifact': ref('SemanticProfile'), 'artifactVersion': string, 'assessment': ref('SemanticAssessment'), 'report': ref('SemanticReference'), 'method': matching_method}, ['artifact'])
 profiles = {'type': 'object', 'properties': {'default': ref('PayloadSemanticProfile')}, 'required': ['default'], 'additionalProperties': ref('PayloadSemanticProfile'), 'minProperties': 1}
 semantics = closed({'generatedAt': {'type': 'string', 'format': 'date-time'}, 'sources': {'type': 'array', 'minItems': 1, 'uniqueItems': True, 'items': source}, 'payloads': profiles}, ['payloads'])
 profile_definitions = {
@@ -48,7 +54,9 @@ profile_definitions = {
     'SemanticDocument': doc,
     'SemanticProfile': {'oneOf': [ref('SemanticDocument'), ref('SemanticReference')]},
     'SemanticAssessment': assessment,
-    'PayloadSemanticProfile': {'oneOf': [ref('SemanticProfile'), payload_wrapper]},
+    'PayloadSemanticDocument': payload_document,
+    'LegacyAssessedPayloadProfile': {**legacy_wrapper, 'deprecated': True, 'description': 'Earlier RC wrapper. For new profiles, put annotation and assessment fields on the payload profile itself.'},
+    'PayloadSemanticProfile': {'oneOf': [ref('PayloadSemanticDocument'), ref('LegacyAssessedPayloadProfile')]},
 }
 base['$defs'].update(profile_definitions)
 base['$defs'].update({'SemanticObject': semantics, 'Semantics': {'oneOf': [ref('SemanticObject'), ref('SemanticReference')]}})

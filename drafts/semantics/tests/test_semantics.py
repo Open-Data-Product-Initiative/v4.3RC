@@ -80,16 +80,26 @@ class SemanticsTests(unittest.TestCase):
         semantics = snippet['product']['semantics']
         schema = json.loads((HERE / 'schema/semantics.json').read_text())
         Draft202012Validator(schema).validate(semantics)
-        assessment = semantics['payloads']['default']['assessment']
-        self.assertIn('method', assessment)
-        self.assertIn('mappingConfidence', assessment)
+        profile = semantics['payloads']['default']
+        self.assertNotIn('artifact', profile)
+        self.assertEqual(profile['$ref'], './weather-semantics.json')
+        assessment = profile['assessment']
+        self.assertEqual(set(profile), {'$ref', 'assessment'})
+        self.assertEqual(assessment, {'$ref': './assessment-report.json'})
+        product = {**self.product, **snippet}
+        Draft202012Validator(validator.SCHEMA).validate(product)
+        standalone = json.loads((HERE / 'schema/payload-profile.json').read_text())
+        Draft202012Validator(standalone).validate(profile)
+        for target in (profile['$ref'], assessment['$ref']):
+            self.assertTrue((HERE / 'examples' / target).is_file())
 
     def test_payload_matching_method_with_or_without_assessment(self):
         schemas = [Draft202012Validator(json.loads((HERE / 'schema' / filename).read_text()))
                    for filename in ('odps.json', 'semantics.json', 'payload-profile.json')]
         forms = [{'format': 'application/json', 'spec': '{}'},
                  {'format': 'application/json', '$ref': 'annotations.json'},
-                 {'artifact': {'$ref': 'annotations.json'}, 'assessment': {'method': 'exact'}}]
+                 {'format': 'application/json', 'spec': '{}', 'assessment': {'method': 'exact'}},
+                 {'$ref': 'annotations.json', 'assessment': {'$ref': 'report.json'}}]
         methods = ('exact', 'normalized-levenshtein', 'jaro-winkler', 'jaccard', 'mixed')
         cases = [('method', method, True) for method in methods]
         cases.extend([('method', 78, False), ('method', 'unknown', False),
@@ -157,7 +167,8 @@ class SemanticsTests(unittest.TestCase):
             {'sources': {'a': {'name': 'A'}}},
             {'product': {'format': 'text/turtle', 'spec': 'x'}},
             {'payloads': {'default': {'$ref': 'x', 'format': 'text/turtle', 'spec': 'x'}}},
-            {'payloads': {'default': {'$ref': 'x', 'version': '2.1'}}},
+            {'payloads': {'default': {'$ref': 'x', 'assessment': {'$ref': 'report', 'coverage': 67}}}},
+            {'payloads': {'default': {'$ref': 'x', 'report': {'$ref': 'report'}}}},
         ]
         for sem in cases:
             with self.subTest(sem=sem):
@@ -345,7 +356,7 @@ class SemanticsTests(unittest.TestCase):
                 del access[name]['semantics']
 
     def test_assessment_scores_and_optional_values(self):
-        wrapper = {'artifact': {'$ref': './transactions.ttl'}, 'assessment': {}}
+        wrapper = {'format': 'text/turtle', '$ref': './transactions.ttl', 'assessment': {}}
         self.sem['payloads']['transactions'] = wrapper
         self.assertEqual(self.check()[0], [])
         for field in ('overallScore', 'coverage', 'mappingConfidence', 'semanticCompleteness', 'consistency', 'traceability'):
@@ -385,9 +396,10 @@ class SemanticsTests(unittest.TestCase):
         wrapper['artifact']['assessment'] = {}
         self.assertTrue(self.check()[0])
 
-    def test_assessment_external_wrapper_resolves_relative_artifact(self):
+    def test_assessed_external_profile_resolves_relative_annotation(self):
         profile = self.root / 'examples/semantics/assessed-profile.yaml'
-        profile.write_text(yaml.safe_dump({'artifact': {'$ref': './transactions.ttl'}, 'artifactVersion': '1.0', 'assessment': {'coverage': 80}}))
+        profile.write_text(yaml.safe_dump({'format': 'text/turtle', '$ref': './transactions.ttl', 'version': '1.0',
+                                           'assessment': {'coverage': 80}}))
         self.sem['payloads']['transactions'] = {'$ref': './assessed-profile.yaml'}
         self.assertEqual(self.check()[0], [])
         (self.root / 'examples/semantics/transactions.ttl').write_text('invalid turtle ;')
@@ -395,14 +407,14 @@ class SemanticsTests(unittest.TestCase):
 
     def test_assessment_report_is_explicitly_not_checked(self):
         self.sem['payloads']['transactions'] = {
-            'artifact': {'$ref': './transactions.ttl'},
-            'report': {'$ref': './assessment-report.json'},
+            '$ref': './transactions.ttl',
+            'assessment': {'$ref': './assessment-report.json'},
         }
         errors, unchecked = self.check()
         self.assertEqual(errors, [])
         self.assertTrue(any('assessment report not checked' in x for x in unchecked))
 
-    def test_assessment_inline_artifact_and_missing_artifact(self):
+    def test_legacy_wrapper_version_and_required_artifact(self):
         self.sem['payloads']['transactions'] = {'artifact': {'format': 'text/turtle', 'version': '1', 'spec': '@prefix ex: <https://example.org/> .'}, 'assessment': {'coverage': 50}}
         self.assertEqual(self.check()[0], [])
         self.sem['payloads']['transactions']['artifactVersion'] = '2'

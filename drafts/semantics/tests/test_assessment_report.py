@@ -48,13 +48,13 @@ class AssessmentReportTests(unittest.TestCase):
         doc = (HERE / 'data-semantics.md').read_text()
         collection = json.loads((HERE / 'schema/semantics.json').read_text())
         defs = collection['$defs']
-        expected = {'product.semantics', '$ref', 'payloads.{profile}', 'payloads.{profile}.report.$ref'}
+        expected = {'product.semantics', '$ref', 'payloads.{profile}', 'payloads.{profile}.assessment.$ref'}
         expected.update(collection['properties'])
         expected.update('sources[].' + key for key in collection['properties']['sources']['items']['properties'])
-        for schema in (defs['SemanticDocument'], defs['PayloadSemanticProfile']['oneOf'][1]):
-            expected.update('payloads.{profile}.' + key for key in schema['properties'])
+        expected.update('payloads.{profile}.' + key for key in defs['PayloadSemanticDocument']['properties'])
         prefix = 'payloads.{profile}.assessment'
         children = [prefix + '.' + name for name in defs['SemanticAssessment']['properties']]
+        children.append(prefix + '.$ref')
         expected.update(children)
         rows = re.findall(r'^\| \*\*([^*]+)\*\* \|', doc, re.M)
         self.assertCountEqual(rows, expected)
