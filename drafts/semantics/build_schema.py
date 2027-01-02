@@ -40,8 +40,20 @@ source = closed({
 }, ['name', 'url'])
 score = {'type': 'integer', 'minimum': 0, 'maximum': 100}
 assessment = closed({**{name: score for name in ('overallScore', 'coverage', 'mappingConfidence', 'semanticCompleteness', 'consistency', 'traceability')}, 'structuralValidity': {'type': 'string', 'enum': ['valid', 'invalid', 'notEvaluated']}, 'summary': string, 'method': matching_method, 'assessedAt': {'type': 'string', 'format': 'date-time'}})
+# SemVer 2.0.0 (https://semver.org/). Use ASCII digits and require the full string.
+version_number = r'(?:0|[1-9][0-9]*)'
+prerelease_id = rf'(?:{version_number}|[0-9]*[A-Za-z-][0-9A-Za-z-]*)'
+semver = {
+    'type': 'string',
+    'pattern': (rf'^{version_number}\.{version_number}\.{version_number}'
+                rf'(?:-{prerelease_id}(?:\.{prerelease_id})*)?'
+                r'(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?(?![\s\S])'),
+    'description': 'Version of this payload annotation according to Semantic Versioning 2.0.0.',
+    'examples': ['1.0.0', '2.1.0-rc.1+build.7'],
+}
 payload_document = closed({
     **doc['properties'],
+    'version': semver,
     'assessment': {'oneOf': [ref('SemanticAssessment'), ref('SemanticReference')]},
 })
 payload_document['anyOf'] = [{'required': ['format']}, {'required': ['$ref']}]
