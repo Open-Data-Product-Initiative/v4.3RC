@@ -1,0 +1,6 @@
+{
+  "@context": {
+    "transactionId": "https://example.org/glossary/transaction-id",
+    "bookedOn": "https://example.org/glossary/booking-date"
+  }
+}

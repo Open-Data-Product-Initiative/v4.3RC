@@ -58,9 +58,12 @@ class SemanticsTests(unittest.TestCase):
         self.assertEqual(self.check()[0], [])
         for payload in semantics['payloads'].values():
             Draft202012Validator(profile).validate(payload)
-        artifact = semantics['payloads']['default']['artifact']
+        artifact = semantics['payloads']['default']
         self.assertEqual(json.loads(artifact['spec'])['@context']['accountId'],
                          'https://example.org/glossary/account-id')
+        external = self.path.parent / semantics['payloads']['transactions']['$ref']
+        self.assertEqual(json.loads(external.read_text())['@context']['transactionId'],
+                         'https://example.org/glossary/transaction-id')
         self.assertFalse(Draft202012Validator(collection).is_valid({'productSemantics': {}}))
         rows = re.findall(r'^\| `([^`]+)` \| .*?\[(?:mapping-schema|mapping-shapes)\]', docs, re.M)
         formats = profile['$defs']['SemanticDocument']['properties']['format']['enum']
@@ -116,7 +119,8 @@ class SemanticsTests(unittest.TestCase):
             {'payloads': {'default': {'format': 'text/turtle', 'file': 'x'}}},
             {'sources': {'a': {'name': 'A'}}},
             {'product': {'format': 'text/turtle', 'spec': 'x'}},
-            {'payloads': {'default': {'$ref': 'x', 'format': 'text/turtle'}}},
+            {'payloads': {'default': {'$ref': 'x', 'format': 'text/turtle', 'spec': 'x'}}},
+            {'payloads': {'default': {'$ref': 'x', 'version': '2.1'}}},
         ]
         for sem in cases:
             with self.subTest(sem=sem):
@@ -185,6 +189,45 @@ class SemanticsTests(unittest.TestCase):
         self.assertEqual(self.check()[0], [])
         (self.root / 'examples/semantics/transactions.ttl').write_text('invalid turtle ;')
         self.assertTrue(any('invalid Turtle' in e for e in self.check()[0]))
+
+    def test_annotation_reference_in_external_profile_uses_declared_format_and_base(self):
+        profile = self.sem_path.parent / 'account-profile.yaml'
+        payload = {'format': 'text/turtle', 'version': '2.1', '$ref': './annotation.data'}
+        profile.write_text(yaml.safe_dump(payload))
+        annotation = profile.parent / 'annotation.data'
+        annotation.write_text('<urn:tx> <urn:kind> <urn:transaction> .')
+        self.assertEqual(self.check()[0], [])
+        annotation.write_text('invalid Turtle ;')
+        self.assertTrue(any('invalid Turtle' in e for e in self.check()[0]))
+        annotation.unlink()
+        self.assertTrue(any('cannot read semantic artifact' in e for e in self.check()[0]))
+        payload['$ref'] = 'https://example.org/annotation.data'
+        profile.write_text(yaml.safe_dump(payload))
+        errors, unchecked = self.check()
+        self.assertEqual(errors, [])
+        self.assertTrue(any('remote reference not checked' in item for item in unchecked))
+
+    def test_referenced_json_is_annotation_content(self):
+        annotation = self.sem_path.parent / 'annotation.json'
+        annotation.write_text('{"$ref":"missing-file.json"}')
+        self.sem['payloads']['default'] = {'format': 'application/json', '$ref': annotation.name}
+        errors, unchecked = self.check()
+        self.assertEqual(errors, [])
+        self.assertIn('payload default: content parsing not performed (application/json)', unchecked)
+
+    def test_all_schema_entry_points_reject_two_content_locations(self):
+        inline = {'format': 'application/ld+json', 'spec': '{}'}
+        external = {'format': 'application/ld+json', '$ref': 'annotations/transactions.jsonld',
+                    'version': '2.1', 'description': 'Posted transactions.'}
+        def validate_entry_points(profile):
+            semantics = {'payloads': {'default': profile}}
+            product = {**self.product, 'product': {'semantics': semantics}}
+            for name, value in [('odps', product), ('semantics', semantics), ('payload-profile', profile)]:
+                schema = json.loads((HERE / 'schema' / (name + '.json')).read_text())
+                yield Draft202012Validator(schema).is_valid(value)
+        for profile in [inline, external, {'format': 'text/turtle'}, {'$ref': './profile.yaml'}]:
+            self.assertTrue(all(validate_entry_points(profile)), profile)
+        self.assertFalse(any(validate_entry_points({**inline, **external})))
 
     def test_json_and_yaml_artifact_references_report_not_checked(self):
         for extension, content in [('json', '{"concept": "Account"}'), ('yaml', 'concept: Account\n')]:

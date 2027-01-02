@@ -4,46 +4,38 @@ Use the optional `product.semantics` object to describe fields in the records or
 
 ## Payload semantics
 
-The default profile describes one field, `accountId`. It names the glossary used, versions the annotation, and links the matching result to a report. The `transactions` profile shows how to reference an annotation maintained in a separate file. [Data Access bindings](#data-access-bindings)
+Use `spec` for an inline annotation or `$ref` for the file containing it. Put `format`, `version`, and `description` directly on the profile in either case. Here the two payloads share a glossary.
 
 ```yaml
 product:
   semantics:
-    generatedAt: '2026-12-15T10:30:00Z'
     sources:
       - name: Banking glossary
         url: https://example.org/glossary/
-        type: vocabulary-service
-        apiURL: https://example.org/glossary/api
+
     payloads:
       default:
-        artifact:
-          format: application/ld+json
-          version: '1.0'
-          description: Glossary mapping for the account identifier.
-          sources: [Banking glossary]
-          spec: |
-            {"@context":{"accountId":"https://example.org/glossary/account-id"}}
-        confidenceMethod: exact
-        assessment:
-          method: exact
-          assessedAt: '2026-12-15T10:25:00Z'
-          coverage: 100
-          summary: The one field assessed, accountId, has a proposed glossary mapping.
-        report:
-          $ref: https://example.org/reports/accounts-1.0.json
+        format: application/ld+json
+        version: '1.0'
+        description: Glossary mapping for the account identifier.
+        spec: |
+          {"@context":{"accountId":"https://example.org/glossary/account-id"}}
+
       transactions:
-        artifact:
-          $ref: https://example.org/semantics/transactions.jsonld
-        artifactVersion: '2.1'
+        format: application/ld+json
+        version: '2.1'
+        description: Glossary mappings for posted transactions.
+        $ref: ./annotations/transactions.jsonld
 ```
+
+[Referenced transactions annotation](semantics-examples/annotations/transactions.jsonld)
 
 | <div style="width:150px">Element name</div> | Type | Options | Description |
 |---|---|---|---|
 | **semantics** | object | Inline collection or standalone `$ref` | Optional. Describes the payloads delivered by the product. |
 | **payloads** | object | Named profiles | Required inline. Define the payload descriptions here. |
 | **payloads.default** | object | Document, reference, or assessed profile | Required in `payloads`. Describes the default payload. Add named profiles for other payloads. [Assessment and report](#payload-semantics-assessment) |
-| **sources** | array of objects | One or more distinct entries | Optional. Lists the [source systems](#shared-vocabulary-sources) used by the payload descriptions. |
+| **sources** | array of objects | One or more distinct entries | Optional. Lists the [source systems](#shared-vocabulary-sources) used across the payload annotations. A source may apply to one or more payloads. |
 | **generatedAt** | string | RFC 3339 date-time | Optional. Records when the semantics collection was generated or last regenerated. |
 | **$ref** | string | Nonempty URI-reference | Required for an external collection. Supply it alone. The referenced collection must contain `payloads.default`. |
 
@@ -51,12 +43,12 @@ product:
 
 | <div style="width:150px">Element name</div> | Type | Options | Description |
 |---|---|---|---|
-| **format** | string | `application/json`, `application/yaml`, `text/turtle`, `application/rdf+xml`, `application/ld+json`, `application/n-triples`, `application/trig`, `application/n-quads` | Required inline. Identifies the serialization of the annotation. [Schemas by format](#payload-annotation-formats) |
-| **spec** | string | Nonempty text | Optional. Contains the annotation itself. Encode JSON and YAML annotations as text. Omit for metadata alone. |
+| **format** | string | `application/json`, `application/yaml`, `text/turtle`, `application/rdf+xml`, `application/ld+json`, `application/n-triples`, `application/trig`, `application/n-quads` | Required when declaring annotation metadata. Identifies the serialization of inline or referenced content. [Schemas by format](#payload-annotation-formats) |
+| **spec** | string | Nonempty text | Optional. Supplies the annotation inline as text, including for JSON and YAML. Use at most one of `spec` and `$ref`. Omit both for metadata alone. |
 | **version** | string | Nonempty text | Optional. Identifies the version of this annotation. |
 | **description** | string | Nonempty text | Optional. Summarizes what the annotation describes. |
 | **sources** | array of strings | One or more distinct references | Optional. Each entry identifies a declared source by its `id` when supplied, otherwise by its `name`. |
-| **$ref** | string | Nonempty URI-reference | Required in the reference form. Supply it alone to point to an annotation file or a complete payload profile. |
+| **$ref** | string | Nonempty URI-reference | Optional. With `format`, points to the annotation content in that media type. A standalone `$ref` can also reference an entire ODPS profile. |
 
 For a referenced ODPS file, validate its contents with the [semantics collection schema](schema/semantics.json) or [single payload profile schema](schema/payload-profile.json).
 
@@ -92,4 +84,4 @@ With the Open Data Products SDK and Open Semantics plugin installed, vocabulary 
 | **apiURL** | string | Nonempty URI-reference | Optional. Identifies the endpoint for programmatic access. |
 | **description** | string | Nonempty text | Optional. Describes the source system. |
 
-A `$ref` must stand alone. Resolve each relative reference against its containing document, interpret object fragments as JSON Pointers and detect cycles. Resolve source names against the effective semantics object. Report missing local targets as errors when checked, unreachable remote targets as unresolved and unsupported content checks as unevaluated. [Worked examples in the ODPS Knowledge Base](https://github.com/Open-Data-Product-Initiative/odps-knowledge-base/blob/e8cd0e92e4e3389fd7b78b39375e66bb851f3905/faq/semantics.md)
+Resolve a relative `$ref` against the document containing it. Use JSON Pointer for fragments within structured objects and detect cycles when resolving profiles. Resolve source names against the effective semantics object. Report missing local targets as errors when checked, unreachable remote targets as unresolved and unsupported content checks as unevaluated. [Worked examples in the ODPS Knowledge Base](https://github.com/Open-Data-Product-Initiative/odps-knowledge-base/blob/e8cd0e92e4e3389fd7b78b39375e66bb851f3905/faq/semantics.md)

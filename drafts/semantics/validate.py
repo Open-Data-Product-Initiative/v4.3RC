@@ -55,7 +55,7 @@ def check(path):
     shape(root)
     if errors:
         return errors, unchecked
-    def resolve(value, base, document, stack=(), allow_artifact=False):
+    def resolve(value, base, document, stack=(), allow_artifact=False, annotation_format=None):
         while isinstance(value, dict) and set(value) == {'$ref'}:
             ref = value['$ref']
             parsed = urlsplit(ref)
@@ -67,22 +67,31 @@ def check(path):
             if marker in stack:
                 errors.append(f'reference cycle: {ref}')
                 return None, base, document
-            if allow_artifact and parsed.path and target.suffix.lower() not in ('.yaml', '.yml', '.json'):
-                if parsed.fragment:
+            if annotation_format or (allow_artifact and parsed.path and target.suffix.lower() not in ('.yaml', '.yml', '.json')):
+                fmt = annotation_format or {'.ttl': 'text/turtle', '.jsonld': 'application/ld+json'}.get(target.suffix.lower())
+                if parsed.fragment and not annotation_format:
                     errors.append(f'semantic artifact reference cannot have a fragment: {ref}')
                     return None, base, document
                 try:
                     content = target.read_text(encoding='utf-8')
-                except (OSError, UnicodeError) as exc:
+                    if parsed.fragment:
+                        if fmt not in ('application/json', 'application/ld+json', 'application/yaml'):
+                            unchecked.append(f'annotation fragment not checked for {fmt}: {ref}')
+                            return None, base, document
+                        data = document
+                        if parsed.path:
+                            data = yaml.safe_load(content) if fmt == 'application/yaml' else json.loads(content)
+                        selected = pointer(data, unquote(parsed.fragment))
+                        content = yaml.safe_dump(selected) if fmt == 'application/yaml' else json.dumps(selected)
+                except (OSError, ValueError, KeyError, IndexError, TypeError, yaml.YAMLError) as exc:
                     errors.append(f'cannot read semantic artifact {ref}: {exc}')
                     return None, base, document
-                fmt = {'.ttl': 'text/turtle', '.jsonld': 'application/ld+json'}.get(target.suffix.lower())
                 return ('semantic-artifact', content, fmt, ref), target, document
             try:
                 target_doc = document if target == base else load(target)
                 value = pointer(target_doc, unquote(parsed.fragment))
                 if allow_artifact and parsed.path and target.suffix.lower() in ('.yaml', '.yml', '.json'):
-                    is_profile = isinstance(value, dict) and (set(value) == {'$ref'} or ('format' in value and set(value) <= {'format', 'spec', 'version', 'description', 'sources'}) or ('artifact' in value and set(value) <= {'artifact', 'artifactVersion', 'assessment', 'report', 'confidenceMethod'}))
+                    is_profile = isinstance(value, dict) and (set(value) == {'$ref'} or ('format' in value and set(value) <= SCHEMA['$defs']['SemanticDocument']['properties'].keys()) or ('artifact' in value and set(value) <= {'artifact', 'artifactVersion', 'assessment', 'report', 'confidenceMethod'}))
                     if not is_profile:
                         unchecked.append(f'cannot determine whether {ref} is a semantic document or ODPS profile; content not checked')
                         return None, target, target_doc
@@ -150,6 +159,10 @@ def check(path):
                 errors.append(f'{label}: unknown source {source}')
         if 'spec' in value:
             parse_content(value['spec'], value['format'], label)
+        elif '$ref' in value:
+            annotation, _, _ = resolve({'$ref': value['$ref']}, base, container, annotation_format=value['format'])
+            if annotation is not None:
+                parse_content(annotation[1], value['format'], label)
         else:
             unchecked.append(f'{label}: semantic content not provided')
     for name, value in profiles.items():
