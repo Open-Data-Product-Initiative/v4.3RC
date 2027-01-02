@@ -72,9 +72,62 @@ class SemanticsTests(unittest.TestCase):
         self.assertCountEqual([value.strip() for value in options.split(',')],
                               [f'`{media_type}`' for media_type in formats])
 
+    def test_declared_annotation_schema_validates_inline_and_referenced_content(self):
+        # The profile and its annotation are in different directories. Resolve schema at the profile.
+        profile_path = self.sem_path.parent / 'account-profile.yaml'
+        annotation = self.root / 'examples/annotations/account.jsonld'
+        schema_ref = '../schemas/account-context.schema.json'
+        valid = {'@context': {'accountId': 'https://example.org/glossary/account-id'}}
+        for external in (False, True):
+            for content, expected_valid in ((valid, True), ({'@context': {}}, False)):
+                with self.subTest(external=external, content=content):
+                    profile = {'format': 'application/ld+json', 'schema': schema_ref}
+                    if external:
+                        annotation.write_text(json.dumps(content))
+                        profile['$ref'] = '../annotations/account.jsonld'
+                    else:
+                        profile['spec'] = json.dumps(content)
+                    profile_path.write_text(yaml.safe_dump(profile))
+                    errors, unchecked = self.check()
+                    self.assertEqual(not errors, expected_valid, errors)
+                    self.assertFalse(any('payload default:' in message for message in unchecked))
+
+    def test_annotation_schema_missing_absent_and_unchecked(self):
+        profile = {'format': 'application/json', 'spec': '{}'}
+        self.sem['payloads']['default'] = profile
+        errors, unchecked = self.check()
+        self.assertFalse(errors)
+        self.assertIn('payload default: no annotation schema declared', unchecked)
+        for value in ('', 10, {'$ref': './schema.json'}, 'a b'):
+            with self.subTest(value=value):
+                profile['schema'] = value
+                self.assertTrue(self.check()[0])
+        profile['schema'] = './missing.json'
+        self.assertTrue(any('annotation schema file not found' in e for e in self.check()[0]))
+        profile['schema'] = 'https://example.org/shapes.ttl'
+        errors, unchecked = self.check()
+        self.assertFalse(errors)
+        self.assertTrue(any('annotation schema not checked offline' in msg for msg in unchecked))
+
+    def test_local_annotation_schema_fragments_and_offline_dependencies(self):
+        rules = self.sem_path.parent / 'rules.json'
+        rules.write_text(json.dumps({'$defs': {'id': {'type': 'integer'}}}))
+        profile = {'format': 'application/json', 'schema': './rules.json#/$defs/id', 'spec': '42'}
+        self.sem['payloads']['default'] = profile
+        self.assertEqual(self.check()[0], [])
+        profile['spec'] = '"account"'
+        self.assertTrue(self.check()[0])
+        profile['schema'] = './rules.json#missing'
+        self.assertTrue(self.check()[0])
+        profile['schema'] = './rules.json'
+        rules.write_text(json.dumps({'$ref': 'https://example.org/other.schema.json'}))
+        errors, unchecked = self.check()
+        self.assertFalse(errors)
+        self.assertTrue(any('dependency not resolved offline' in msg for msg in unchecked))
+
     def test_annotation_schema_table_matches_export_formats(self):
         main, section = (HERE / 'data-semantics.md').read_text().split('## Annotation schemas\n')
-        for field in ('format', 'spec', '$ref'):
+        for field in ('format', 'schema', 'spec', '$ref'):
             row, = [line for line in main.splitlines() if line.startswith(f'| **payloads.{{profile}}.{field}** |')]
             self.assertIn('(#annotation-schemas)', row)
         formats_by_schema = {}

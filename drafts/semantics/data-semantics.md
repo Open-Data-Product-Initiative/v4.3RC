@@ -33,6 +33,7 @@ product:
     payloads:
       default:
         format: application/ld+json
+        schema: ./schemas/account-context.schema.json
         version: '1.0.0'
         description: Glossary mapping for the account identifier.
         method: exact
@@ -72,6 +73,7 @@ product:
 | **payloads** | object | — | Required in an inline collection. Include `default`. Add named profiles for other payloads. All profiles use the same attributes. |
 | **payloads.{profile}** | object | — | Required for each entry in `payloads`. Describes that payload’s annotation and optional assessment. [Payload profile schema](schema/payload-profile.json) |
 | **payloads.{profile}.format** | string | `application/json`, `application/yaml`, `text/turtle`, `application/rdf+xml`, `application/ld+json`, `application/n-triples`, `application/trig`, `application/n-quads` | <a id="semantic-document-fields"></a><a id="payload-annotation-formats"></a>Required when the profile has no `$ref`, including metadata-only profiles. Optional for a referenced annotation file. [Annotation schemas](#annotation-schemas) |
+| **payloads.{profile}.schema** | string | Nonempty URI-reference | Optional. Identifies the validation rules for the annotation in `spec` or the file at `$ref`. Resolve a relative URI against the document containing this profile. If omitted, report “no annotation schema declared”. Report validation as passed only after checking the annotation against the declared rules. [Annotation schemas](#annotation-schemas) |
 | **payloads.{profile}.method** | string | `exact`, `normalized-levenshtein`, `jaro-winkler`, `jaccard`, `mixed` | <a id="candidate-matching-methods"></a>Optional. Matching algorithm used in payload analysis to match fields to vocabulary terms when creating the annotation. [Method definitions](https://github.com/Open-Data-Product-Initiative/odps-knowledge-base/blob/084e0e4251006757b5c2f40055853c5de40b42c5/faq/semantics.md#choose-a-matching-method) |
 | **payloads.{profile}.spec** | string | — | Optional. Nonempty inline annotation text in the declared format. Mutually exclusive with `$ref`. Omit both for metadata alone. [Annotation schemas](#annotation-schemas) |
 | **payloads.{profile}.version** | string | SemVer 2.0.0 | Optional. When present, the payload annotation version **MUST** follow [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html). Use `MAJOR.MINOR.PATCH`, e.g. `2.1.0`. For a stable annotation, increment **MAJOR** for incompatible mapping changes, **MINOR** for compatible additions, and **PATCH** for compatible corrections. Prerelease and build suffixes are allowed, e.g. `2.1.0-rc.1+build.7`. |
@@ -92,7 +94,7 @@ product:
 
 ## Annotation schemas
 
-Use the table to validate an annotation created by the Open Semantics plugin, whether it is inline in `spec` or stored in the file identified by the payload profile’s `$ref`. For annotations built with another vocabulary or mapping model, use that model’s schema or shapes. [Validation examples](https://github.com/Open-Data-Product-Initiative/odps-knowledge-base/blob/084e0e4251006757b5c2f40055853c5de40b42c5/faq/semantics.md#validate-the-annotation-in-any-of-the-eight-formats)
+For the JSON-LD context in the example above, `schema` points to the [account context JSON Schema](semantics-examples/schemas/account-context.schema.json). For annotations created by the Open Semantics plugin, the table identifies the validation rules for each output format. For annotations built with another vocabulary or mapping model, use that model’s schema or shapes. [Validation examples](https://github.com/Open-Data-Product-Initiative/odps-knowledge-base/blob/084e0e4251006757b5c2f40055853c5de40b42c5/faq/semantics.md#validate-the-annotation-in-any-of-the-eight-formats)
 
 | Annotation content | Media type | Schema or shapes |
 |---|---|---|
