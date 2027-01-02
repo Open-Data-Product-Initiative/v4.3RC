@@ -1,6 +1,6 @@
-# Semantics
+# Data Semantics
 
-<a id="data-semantics"></a>
+<a id="semantics"></a>
 <a id="payload-semantics"></a>
 
 The optional Semantics object (`product.semantics`) describes fields in the records or messages a consumer receives. [Product JSON Schema](schema/odps.json)

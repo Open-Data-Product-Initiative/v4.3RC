@@ -249,7 +249,8 @@ class AssessmentReportTests(unittest.TestCase):
             self.assertTrue((staged / 'source/semantics-examples/weather-semantics.json').is_file())
             semantics = (staged / 'source/includes/_semantics.md').read_text()
             self.assertEqual([line for line in semantics.splitlines() if line.startswith('# ')],
-                             ['# Semantics'])
+                             ['# Data Semantics'])
+            self.assertIn('<a id="semantics"></a>', semantics)
             self.assertIn('## Object attributes\n', semantics)
             self.assertIn('schema/assessment-report.json', semantics)
             self.assertIn('/faq/semantics.md#interoperable-assessment-report-profile)', semantics)
