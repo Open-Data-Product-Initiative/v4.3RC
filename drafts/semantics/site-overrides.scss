@@ -1,5 +1,11 @@
 // Reduce excess vertical space in the 4.3 development specification.
 .content {
+  img[src*="/data-semantics-structure"] {
+    width: 480px;
+    max-width: 100%;
+    height: auto;
+  }
+
   h2 {
     margin-top: 1.5em;
     margin-bottom: 0.6em;
