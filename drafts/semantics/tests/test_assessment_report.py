@@ -37,7 +37,7 @@ class AssessmentReportTests(unittest.TestCase):
     def test_method_options_are_listed_in_each_attribute_row(self):
         rows = (HERE / 'data-semantics.md').read_text().splitlines()
         methods = self.schema['$defs']['matchingMethod']['enum']
-        for attribute in ('method', 'payloads.default.confidenceMethod'):
+        for attribute in ('method', 'payloads.{profile}.method'):
             with self.subTest(attribute=attribute):
                 row, = [line for line in rows if line.startswith(f'| **{attribute}** |')]
                 options = row.split('|')[3]
@@ -49,11 +49,11 @@ class AssessmentReportTests(unittest.TestCase):
         semantics, assessment = doc.split('## Assessment\n')
         collection = json.loads((HERE / 'schema/semantics.json').read_text())
         defs = collection['$defs']
-        expected = {'product.semantics', '$ref', 'payloads.default', 'payloads.default.report.$ref'}
+        expected = {'product.semantics', '$ref', 'payloads.{profile}', 'payloads.{profile}.report.$ref'}
         expected.update(collection['properties'])
         expected.update('sources[].' + key for key in collection['properties']['sources']['items']['properties'])
         for schema in (defs['SemanticDocument'], defs['PayloadSemanticProfile']['oneOf'][1]):
-            expected.update('payloads.default.' + key for key in schema['properties'])
+            expected.update('payloads.{profile}.' + key for key in schema['properties'])
         self.assertCountEqual(re.findall(r'^\| \*\*([^*]+)\*\* \|', semantics, re.M), expected)
         assessment_rows = re.findall(r'^\| \*\*([^*]+)\*\* \|', assessment, re.M)
         self.assertCountEqual(assessment_rows, defs['SemanticAssessment']['properties'].keys())

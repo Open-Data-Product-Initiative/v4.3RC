@@ -15,7 +15,9 @@ uri = {'type': 'string', 'format': 'uri-reference', 'minLength': 1}
 closed = lambda properties, required=(): {'type': 'object', 'properties': properties, 'required': list(required), 'additionalProperties': False}
 reference = closed({'$ref': uri}, ['$ref'])
 semantic_formats = ['text/turtle', 'application/rdf+xml', 'application/ld+json', 'application/n-triples', 'application/trig', 'application/n-quads', 'application/json', 'application/yaml']
+matching_method = {'type': 'string', 'enum': ['exact', 'normalized-levenshtein', 'jaro-winkler', 'jaccard', 'mixed'], 'description': 'Algorithm used to match payload field labels to candidate vocabulary terms.'}
 doc = closed({
+    'method': matching_method,
     'format': {'type': 'string', 'enum': semantic_formats},
     'version': string,
     'description': string,
@@ -37,9 +39,8 @@ source = closed({
     'description': string,
 }, ['name', 'url'])
 score = {'type': 'integer', 'minimum': 0, 'maximum': 100}
-matching_method = {'type': 'string', 'enum': ['exact', 'normalized-levenshtein', 'jaro-winkler', 'jaccard', 'mixed'], 'description': 'Candidate matching method used for this assessment.'}
 assessment = closed({**{name: score for name in ('overallScore', 'coverage', 'mappingConfidence', 'semanticCompleteness', 'consistency', 'traceability')}, 'structuralValidity': {'type': 'string', 'enum': ['valid', 'invalid', 'notEvaluated']}, 'summary': string, 'method': matching_method, 'assessedAt': {'type': 'string', 'format': 'date-time'}})
-payload_wrapper = closed({'artifact': ref('SemanticProfile'), 'artifactVersion': string, 'assessment': ref('SemanticAssessment'), 'report': ref('SemanticReference'), 'confidenceMethod': matching_method}, ['artifact'])
+payload_wrapper = closed({'artifact': ref('SemanticProfile'), 'artifactVersion': string, 'assessment': ref('SemanticAssessment'), 'report': ref('SemanticReference'), 'method': matching_method}, ['artifact'])
 profiles = {'type': 'object', 'properties': {'default': ref('PayloadSemanticProfile')}, 'required': ['default'], 'additionalProperties': ref('PayloadSemanticProfile'), 'minProperties': 1}
 semantics = closed({'generatedAt': {'type': 'string', 'format': 'date-time'}, 'sources': {'type': 'array', 'minItems': 1, 'uniqueItems': True, 'items': source}, 'payloads': profiles}, ['payloads'])
 profile_definitions = {
